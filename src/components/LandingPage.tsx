@@ -212,6 +212,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeStyleFilter, setActiveStyleFilter] = useState<(typeof STYLE_FILTERS)[number]['id']>('all');
   const [previewStyleCard, setPreviewStyleCard] = useState<(typeof STYLE_CARDS)[number] | null>(null);
+  const isLocalhost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
   const [selectedProIdx, setSelectedProIdx] = useState(1); // Default Growth ₹1,999
   const [openFaqKey, setOpenFaqKey] = useState<string>('0-0');
   const [filmIdx, setFilmIdx] = useState(0);
@@ -364,16 +367,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
               {label}
             </a>
           ))}
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onEnterDashboard('monitor');
-            }}
-            className="lv-btn-cue w-full h-10 rounded-full text-sm mt-2"
-          >
-            Open Studio
-          </button>
+          {isLocalhost ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onEnterDashboard('monitor');
+              }}
+              className="lv-btn-cue w-full h-10 rounded-full text-sm mt-2"
+            >
+              Open Studio
+            </button>
+          ) : (
+            <a
+              href="https://github.com/Sourjya23/KiwaStudio/releases/latest/download/KiwaStudio-macOS.zip"
+              download
+              className="lv-btn-cue w-full h-10 rounded-full text-sm mt-2 inline-flex items-center justify-center"
+            >
+              Download for Mac
+            </a>
+          )}
         </div>
       )}
 
