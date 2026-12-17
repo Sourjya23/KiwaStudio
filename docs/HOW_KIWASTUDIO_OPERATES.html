@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How KiwaStudio Operates — Simple Operations Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f1f0ea;
+      --sidebar: #fbfaf5;
+      --card: #ffffff;
+      --ink: #0f0f14;
+      --muted: #55555e;
+      --line: #d4d2c7;
+      --yellow: #f8db52;
+      --green: #70d59b;
+      --purple: #b69bfa;
+      --pink: #f6a5d2;
+      --blue: #69c9ed;
+      --display: "Archivo Black", "Arial Black", sans-serif;
+      --body: "DM Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--body);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--sidebar);
+      border-bottom: 3px solid var(--ink);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--display);
+      font-size: 18px;
+      letter-spacing: -0.4px;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      border: 2px solid var(--ink);
+      padding: 2px 8px;
+      background: var(--yellow);
+    }
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+      display: grid;
+      gap: 20px;
+    }
+    .hero {
+      background: var(--card);
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 24px 26px;
+    }
+    .hero h1 {
+      margin: 8px 0 10px;
+      font-family: var(--display);
+      font-size: 28px;
+      line-height: 1.15;
+      letter-spacing: -0.5px;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+      max-width: 780px;
+    }
+    .flow-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .flow-node {
+      background: var(--sidebar);
+      border: 2px solid var(--ink);
+      padding: 10px 12px;
+      box-shadow: 2px 2px 0 var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .flow-node span {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 18px 20px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--ink);
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--display);
+      font-size: 15px;
+      margin: 0;
+    }
+    .stamp {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      border: 2px solid var(--ink);
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+    .bg-yellow { background: var(--yellow); }
+    .bg-green { background: var(--green); }
+    .bg-purple { background: var(--purple); }
+    .bg-pink { background: var(--pink); }
+    .bg-blue { background: var(--blue); }
+    ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+    }
+    li { margin-bottom: 6px; }
+    .kbd {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      padding: 1px 5px;
+    }
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .compare-table th, .compare-table td {
+      border: 2px solid var(--ink);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .compare-table th {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      background: var(--sidebar);
+    }
+    svg.icon {
+      width: 18px;
+      height: 18px;
+      stroke: var(--ink);
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+    @media print {
+      .topbar { position: static; }
+      body { background: #fff; }
+      .card, .hero { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><polygon points="10 8 16 12 10 16 10 8" fill="#f8db52"/></svg>
+      <span>KIWASTUDIO</span>
+      <span class="badge">Operations Guide</span>
+    </div>
+    <span style="font-family: var(--mono); font-size: 11px; font-weight: 700;">LOCAL-FIRST · ZERO PAID APIS</span>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <span class="stamp bg-yellow">How It Operates</span>
+      <h1>From a 7-Hour Stream to a Posted Reel in 6 Simple Steps</h1>
+      <p>
+        KiwaStudio runs directly on your own computer. It watches the whole video, finds the best moments, writes voice-matched English captions, builds a sharp 4K cover, and posts to Instagram in one click.
+      </p>
+      <div class="flow-strip">
+        <div class="flow-node"><span>STEP 1</span>Add Stream Link</div>
+        <div class="flow-node"><span>STEP 2</span>Find Best Moments</div>
+        <div class="flow-node"><span>STEP 3</span>Cut &amp; Match Voice</div>
+        <div class="flow-node"><span>STEP 4</span>Pick &amp; Keep Clips</div>
+        <div class="flow-node"><span>STEP 5</span>Polish &amp; 4K Cover</div>
+        <div class="flow-node"><span>STEP 6</span>1-Click Post or Save</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            1. Add Video
+          </h2>
+          <span class="stamp bg-yellow">Live Stream</span>
+        </div>
+        <ul>
+          <li>Paste a YouTube, Twitch, or Kick link, or load a video from your computer.</li>
+          <li>Use <strong>Browse Channel VODs</strong> to queue multiple streams at once.</li>
+          <li>Pick <strong>Audio Whisper (Exact)</strong> (default) or <strong>YT Captions + Audio Sync</strong>.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            2. Hunt Best Moments
+          </h2>
+          <span class="stamp bg-purple">Full Timeline</span>
+        </div>
+        <ul>
+          <li><strong>Chat Spikes:</strong> Finds fast viewer chat bursts and reaction words.</li>
+          <li><strong>Voice Energy:</strong> Spots sudden laughs, cheers, and loud reactions.</li>
+          <li><strong>Replays &amp; Clips:</strong> Uses YouTube heatmaps, chapters, and Twitch clips.</li>
+          <li><strong>Clean Cuts:</strong> Snaps clip start and end to full spoken sentences.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            3. Cut &amp; Voice-Locked Words
+          </h2>
+          <span class="stamp bg-green">Zero Drift</span>
+        </div>
+        <ul>
+          <li>Cuts the chosen moment into a crisp standalone MP4 clip.</li>
+          <li>Listens directly to the cut clip's own audio so words match the voice.</li>
+          <li>Automatically creates a 4K English cover picture from the sharpest frame.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            4. Pick Your Clips
+          </h2>
+          <span class="stamp bg-blue">Review Clips</span>
+        </div>
+        <ul>
+          <li>Clips are sorted by quality and grouped by length (<code>&lt;30s</code>, <code>30-60s</code>, <code>60-120s</code>).</li>
+          <li>Fast keys: <span class="kbd">J</span>/<span class="kbd">K</span> move, <span class="kbd">Space</span> play, <span class="kbd">A</span> keep, <span class="kbd">B</span> skip, <span class="kbd">E</span> edit, <span class="kbd">X</span> trash.</li>
+          <li>Click <strong>Generate 4K Covers</strong> to build separate thumbnails for all clips at once.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            5. Edit, Sync &amp; 4K Cover
+          </h2>
+          <span class="stamp bg-yellow">Clip Studio</span>
+        </div>
+        <ul>
+          <li><strong>Sync Checker:</strong> Green voice bars sit above caption boxes so you can see and fix timing in one click.</li>
+          <li><strong>Smart Frame:</strong> Stacks 2 speakers top/bottom, tracks single faces, or fits wide video cleanly.</li>
+          <li><strong>Auto-Polish:</strong> Trims boring pauses, balances phone loudness, bleeps bad words, and adds SFX.</li>
+          <li><strong>4K Covers:</strong> Face-aware framing creates sharp <code>2160x3840</code> English thumbnails.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2 class="card-title">
+            <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+            6. One-Click Post or Save
+          </h2>
+          <span class="stamp bg-pink">Publish</span>
+        </div>
+        <ul>
+          <li><strong>Instagram Reels:</strong> Link your Business/Creator account once, auto-generate English reach caption + hashtags, verify bundle, and post in 1 click.</li>
+          <li><strong>Local Export:</strong> Save burned MP4, raw MP4, <code>.SRT</code>, <code>Delivery Kit (.zip)</code>, or editor files (<code>FCPXML</code> &amp; Alpha Chat).</li>
+        </ul>
+      </article>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+          How KiwaStudio Gets Smarter Over Time (R&amp;D + Creator Memory)
+        </h2>
+        <span class="stamp bg-green">Local Learning</span>
+      </div>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>What It Does Automatically</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Review Feedback</strong></td>
+            <td>Every Keep (<span class="kbd">A</span>) or Reject (<span class="kbd">B</span>) teaches KiwaStudio which hooks and reactions you prefer next time.</td>
+          </tr>
+          <tr>
+            <td><strong>Streamer Profile</strong></td>
+            <td>Saving a creator's style remembers their facecam box, split layout, captions, and colors for future videos.</td>
+          </tr>
+          <tr>
+            <td><strong>Zero Cloud Lock-In</strong></td>
+            <td>All learning, video cutting, audio cleanup, and cover rendering happen privately on your computer.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

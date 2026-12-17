@@ -1,0 +1,22 @@
+appId: com.kiwastudio.desktop
+productName: KiwaStudio
+directories:
+  output: release
+files:
+  - dist/**/*
+  - electron/**/*
+  - src/server/**/*
+  - src/lib/**/*
+  - package.json
+mac:
+  category: public.app-category.video
+  target:
+    - dmg
+    - zip
+win:
+  target:
+    - nsis
+    - portable
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

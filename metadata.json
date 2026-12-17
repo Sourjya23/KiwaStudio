@@ -1,0 +1,6 @@
+{
+  "name": "Kiwa",
+  "description": "Zero-API open-source ML live stream clipping workstation and vertical creator studio.",
+  "requestFramePermissions": ["microphone", "camera", "display-capture"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

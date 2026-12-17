@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+release/
+secrets/
+public/clips/
+public/generated-clips/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+*.log
+.env*
+!.env.example

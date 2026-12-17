@@ -1,0 +1,668 @@
+@import "tailwindcss";
+
+:root,
+html[data-theme="dark"] {
+  /* LaunchVideo-aligned Coal Black & Radiant Orange Studio Palette (Default Dark) */
+  --paper: #141517;
+  --paper-2: #111214;
+  --sidebar: #141517;
+  --surface: #1b1c1f;
+  --surface-2: #222428;
+  --card: #1b1c1f;
+  --field: #16171a;
+  --input: #16171a;
+
+  --ink: #f4f5f7;
+  --ink-2: #d1d5dc;
+  --muted: #a3a8b1;
+  --ink-4: #6b7280;
+  --line: #2a2c30;
+  --line-soft: rgba(255, 255, 255, 0.08);
+  --line-mid: rgba(255, 255, 255, 0.16);
+  --hover: rgba(255, 255, 255, 0.045);
+  --shadow-color: rgba(0, 0, 0, 0.6);
+  --on-cat: #141517;
+
+  --accent: #ff4f18;
+  --accent-ring: #e2400e;
+  --accent-soft: rgba(255, 79, 24, 0.14);
+
+  --yellow: #ff4f18;
+  --mint: #34d399;
+  --green: var(--mint);
+  --lavender: #a78bfa;
+  --purple: var(--lavender);
+  --pink: #fb7185;
+  --blue: #60a5fa;
+  --coral: #f87171;
+  --red: var(--coral);
+  --orange: #ff4f18;
+  --cyan: #38bdf8;
+  --magenta: #e879f9;
+  --acid: #a3e635;
+  --focus: #ff4f18;
+
+  --serif: "Instrument Serif", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --display: "Instrument Serif", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
+  --arcade: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "Roboto Mono", Menlo, Monaco, Consolas, monospace;
+
+  --r-sm: 6px;
+  --r: 12px;
+  --r-lg: 16px;
+}
+
+html[data-theme="light"] {
+  /* LaunchVideo Pure White & Fog Gray Light Palette */
+  --paper: #f2f4f7;
+  --paper-2: #ffffff;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --card: #ffffff;
+  --field: #ffffff;
+  --input: #ffffff;
+
+  --ink: #141517;
+  --ink-2: #2d3139;
+  --muted: #5b616e;
+  --ink-4: #8c93a3;
+  --line: #e4e7ec;
+  --line-soft: rgba(20, 21, 23, 0.08);
+  --line-mid: rgba(20, 21, 23, 0.18);
+  --hover: rgba(20, 21, 23, 0.04);
+  --shadow-color: rgba(20, 21, 23, 0.14);
+  --on-cat: #141517;
+
+  --accent: #ff4f18;
+  --accent-ring: #e2400e;
+  --accent-soft: rgba(255, 79, 24, 0.1);
+
+  --yellow: #ff4f18;
+  --mint: #22c55e;
+  --green: var(--mint);
+  --lavender: #8b5cf6;
+  --purple: var(--lavender);
+  --pink: #ec4899;
+  --blue: #3b82f6;
+  --coral: #ef4444;
+  --red: var(--coral);
+  --orange: #ff4f18;
+  --cyan: #06b6d4;
+  --magenta: #d946ef;
+  --acid: #84cc16;
+  --focus: #ff4f18;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizelegibility;
+}
+
+::selection {
+  background: #ff4f18;
+  color: #141517;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.font-serif-lv,
+.font-display {
+  font-family: var(--arcade);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.font-arcade {
+  font-family: var(--arcade);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.font-mono-tabular {
+  font-family: var(--arcade);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unified bold caption typography across dashboard controls, options, and labels */
+.kiwa-shell,
+.kiwa-shell button,
+.kiwa-shell select,
+.kiwa-shell input,
+.kiwa-shell textarea,
+.kiwa-shell label,
+.kiwa-shell .kiwa-stamp,
+.kiwa-shell .kiwa-group-stamp,
+.kiwa-shell .jk-label,
+.kiwa-shell .jk-kbd {
+  font-family: var(--arcade) !important;
+}
+
+.kiwa-shell select option {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+/* Automatic high-contrast surface & hover adaptation across light and dark modes */
+html[data-theme="dark"] .kiwa-shell .bg-white,
+html[data-theme="dark"] .kiwa-shell .bg-white\/80,
+html[data-theme="dark"] .kiwa-shell .bg-white\/90 {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .kiwa-shell .hover\:bg-white:hover,
+html[data-theme="dark"] .kiwa-shell .hover\:bg-\[var\(--sidebar\)\]:hover,
+html[data-theme="dark"] .kiwa-shell .hover\:bg-\[var\(--surface\)\]:hover {
+  background-color: var(--surface-2) !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="light"] .kiwa-shell .hover\:bg-white:hover,
+html[data-theme="light"] .kiwa-shell .hover\:bg-\[var\(--sidebar\)\]:hover {
+  background-color: #f3f4f6 !important;
+  color: #141517 !important;
+}
+
+html[data-theme="dark"] .kiwa-shell .bg-\[var\(--ink\)\] {
+  background-color: #ff4f18 !important;
+  color: #141517 !important;
+}
+
+html[data-theme="dark"] .kiwa-shell .bg-\[var\(--ink\)\] * {
+  color: inherit;
+}
+
+html[data-theme="dark"] .kiwa-shell .border-black,
+html[data-theme="dark"] .kiwa-shell .border-\[var\(--ink\)\],
+html[data-theme="dark"] .kiwa-shell .border-\[\#111\] {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="light"] .kiwa-shell .border-black,
+html[data-theme="light"] .kiwa-shell .border-\[var\(--ink\)\] {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="dark"] .kiwa-shell .shadow-\[2px_2px_0_\#0f0f14\],
+html[data-theme="dark"] .kiwa-shell .shadow-\[3px_3px_0_\#0f0f14\],
+html[data-theme="dark"] .kiwa-shell .shadow-\[4px_4px_0_\#0f0f14\],
+html[data-theme="dark"] .kiwa-shell .shadow-\[2px_2px_0_var\(--shadow-color\)\],
+html[data-theme="dark"] .kiwa-shell .shadow-\[3px_3px_0_var\(--shadow-color\)\] {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 20px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+html[data-theme="light"] .kiwa-shell .shadow-\[2px_2px_0_\#0f0f14\],
+html[data-theme="light"] .kiwa-shell .shadow-\[3px_3px_0_\#0f0f14\],
+html[data-theme="light"] .kiwa-shell .shadow-\[4px_4px_0_\#0f0f14\] {
+  box-shadow: 0 1px 2px rgba(20, 21, 23, 0.06), 0 6px 16px -10px rgba(20, 21, 23, 0.16) !important;
+}
+
+.kiwa-shell .bg-\[var\(--yellow\)\],
+.kiwa-shell .bg-\[var\(--yellow\)\]:hover,
+.kiwa-shell .hover\:bg-\[var\(--yellow\)\]:hover,
+.kiwa-shell .bg-\[var\(--yellow\)\] *,
+.kiwa-shell .hover\:bg-\[var\(--yellow\)\]:hover *,
+.kiwa-shell .bg-\[var\(--green\)\],
+.kiwa-shell .bg-\[var\(--green\)\]:hover,
+.kiwa-shell .bg-\[var\(--green\)\] *,
+.kiwa-shell .bg-\[var\(--mint\)\],
+.kiwa-shell .bg-\[var\(--mint\)\] *,
+.kiwa-shell .bg-\[var\(--pink\)\],
+.kiwa-shell .bg-\[var\(--pink\)\] *,
+.kiwa-shell .bg-\[var\(--purple\)\],
+.kiwa-shell .bg-\[var\(--purple\)\] *,
+.kiwa-shell .bg-\[var\(--lavender\)\],
+.kiwa-shell .bg-\[var\(--lavender\)\] *,
+.kiwa-shell .bg-\[var\(--blue\)\],
+.kiwa-shell .bg-\[var\(--blue\)\] *,
+.kiwa-shell .bg-\[var\(--coral\)\],
+.kiwa-shell .bg-\[var\(--coral\)\] *,
+.kiwa-shell .kiwa-btn-yellow,
+.kiwa-shell .kiwa-btn-yellow *:not(.kiwa-dark-badge),
+.kiwa-shell .lv-btn-cue,
+.kiwa-shell .lv-btn-cue *:not(.kiwa-dark-badge) {
+  color: #141517 !important;
+}
+
+.kiwa-shell .lv-btn-cue .kiwa-dark-badge {
+  background-color: #141517 !important;
+  color: #ffffff !important;
+}
+
+/* ============================================================================
+   LaunchVideo Tactile Pill Buttons & Refined Surfaces
+   ============================================================================ */
+.kiwa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 60%), var(--surface);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+  cursor: pointer;
+}
+
+.kiwa-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--line-mid);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 20px -10px var(--shadow-color);
+}
+
+.kiwa-btn:active:not(:disabled) {
+  transform: translateY(0px) scale(0.99);
+}
+
+.kiwa-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* LaunchVideo .btn-cue Radiant Orange CTA */
+.kiwa-btn-yellow,
+.lv-btn-cue {
+  border-color: #e2400e;
+  background-color: #ff4f18;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%);
+  color: #141517 !important;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 0 0 1px #e2400e,
+    0 1px 2px rgba(20, 21, 23, 0.2),
+    0 10px 22px -12px rgba(255, 79, 24, 0.72);
+}
+
+.kiwa-btn-yellow:hover:not(:disabled),
+.lv-btn-cue:hover:not(:disabled) {
+  background-color: #ff5e2b;
+  border-color: #ff6938;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 0 1px #e2400e,
+    0 14px 28px -10px rgba(255, 79, 24, 0.85);
+}
+
+/* LaunchVideo .btn-primary */
+.kiwa-btn-ink,
+.lv-btn-primary {
+  background-image: linear-gradient(#ffffff, #e3e5e9);
+  color: #18181b !important;
+  border-color: rgba(255, 255, 255, 0.5);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 10px 22px -12px rgba(0, 0, 0, 0.85);
+}
+
+html[data-theme="light"] .kiwa-btn-ink,
+html[data-theme="light"] .lv-btn-primary {
+  background-color: #141517;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 55%);
+  color: #ffffff !important;
+  border-color: #0b0c0d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px #0b0c0d,
+    0 1px 2px rgba(20, 21, 23, 0.2),
+    0 8px 18px -10px rgba(20, 21, 23, 0.5);
+}
+
+.kiwa-btn-white,
+.lv-btn-secondary {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 60%), var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.kiwa-btn-white:hover:not(:disabled),
+.lv-btn-secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink) !important;
+  border-color: var(--line-mid);
+}
+
+html[data-theme="light"] .kiwa-btn-white:hover:not(:disabled),
+html[data-theme="light"] .lv-btn-secondary:hover:not(:disabled) {
+  background: #f3f4f6;
+  color: #141517 !important;
+}
+
+.kiwa-btn-green {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="light"] .kiwa-btn-green {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #14532d !important;
+}
+
+.kiwa-btn-pink {
+  background: rgba(251, 113, 133, 0.16);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #fda4af !important;
+}
+
+html[data-theme="light"] .kiwa-btn-pink {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: #881337 !important;
+}
+
+.kiwa-btn-red {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fca5a5 !important;
+}
+
+html[data-theme="light"] .kiwa-btn-red {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #7f1d1d !important;
+}
+
+.kiwa-btn-blue {
+  background: rgba(96, 165, 250, 0.16);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #93c5fd !important;
+}
+
+html[data-theme="light"] .kiwa-btn-blue {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1e3a8a !important;
+}
+
+.kiwa-btn-purple {
+  background: rgba(167, 139, 250, 0.16);
+  border-color: rgba(167, 139, 250, 0.45);
+  color: #c4b5fd !important;
+}
+
+html[data-theme="light"] .kiwa-btn-purple {
+  background: #ede9fe;
+  border-color: #c4b5fd;
+  color: #4c1d95 !important;
+}
+
+/* Cards & Panels (LaunchVideo 16px rounded hairline aesthetic) */
+.kiwa-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 16px 36px -22px var(--shadow-color);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 160ms ease,
+    box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.kiwa-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-mid);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16), 0 22px 44px -22px var(--shadow-color);
+}
+
+.kiwa-card-interactive:active {
+  transform: translateY(0px);
+}
+
+.kiwa-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 28px -18px var(--shadow-color);
+}
+
+.kiwa-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  padding: 5px 12px;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.kiwa-group-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  padding: 4px 10px;
+  line-height: 1.25;
+  color: var(--on-cat);
+}
+
+.jk-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.jk-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Reimagined LaunchVideo Input Dock Container */
+.jk-hatch-yellow {
+  background:
+    radial-gradient(600px 200px at 15% 0%, rgba(255, 79, 24, 0.09), transparent 65%),
+    var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 1px 2px rgba(20, 21, 23, 0.08), 0 20px 44px -22px var(--shadow-color);
+}
+
+.jk-hatch-purple {
+  background:
+    radial-gradient(640px 220px at 50% 0%, rgba(255, 79, 24, 0.07), transparent 65%),
+    var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: 0 1px 2px rgba(20, 21, 23, 0.08), 0 20px 44px -22px var(--shadow-color);
+}
+
+.jk-hero-badge {
+  display: inline-block;
+  color: #ff4f18;
+  font-style: italic;
+}
+
+.kiwa-halftone {
+  background-image: radial-gradient(rgba(255, 79, 24, 0.24) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+
+.kiwa-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  width: 100%;
+  text-align: left;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+  cursor: pointer;
+}
+
+.kiwa-sidebar-link:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.kiwa-sidebar-link-active {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line);
+  font-weight: 600;
+}
+
+.kiwa-sidebar-link-active:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.kiwa-quick-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
+}
+
+.kiwa-quick-filter:hover {
+  border-color: var(--line-mid);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.kiwa-quick-filter-active,
+.kiwa-quick-filter-active:hover {
+  background: #ff4f18 !important;
+  color: #141517 !important;
+  border-color: #e2400e !important;
+  font-weight: 700;
+}
+
+.kiwa-hero-highlight {
+  position: relative;
+  display: inline-block;
+  color: #ff4f18;
+}
+
+/* Custom subtle archival scrollbars */
+.kiwa-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.kiwa-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kiwa-scroll::-webkit-scrollbar-thumb {
+  background: var(--line-mid);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiwa-btn,
+  .kiwa-card,
+  .kiwa-sidebar-link,
+  .kiwa-quick-filter {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Live Aurora Orange Wallpaper Backdrop for Auth Form */
+@keyframes kiwa-aurora-drift {
+  0% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+    filter: blur(46px) saturate(1.15);
+  }
+  50% {
+    transform: translate3d(5%, 4%, 0) scale(1.08);
+    filter: blur(54px) saturate(1.3);
+  }
+  100% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+    filter: blur(46px) saturate(1.15);
+  }
+}
+
+.kiwa-aurora-bg {
+  background:
+    radial-gradient(62% 56% at 18% 18%, rgba(255, 79, 24, 0.34) 0%, rgba(255, 79, 24, 0) 70%),
+    radial-gradient(58% 52% at 84% 78%, rgba(255, 126, 62, 0.26) 0%, rgba(255, 126, 62, 0) 72%),
+    radial-gradient(50% 48% at 55% 42%, rgba(226, 64, 14, 0.2) 0%, rgba(20, 21, 24, 0) 74%);
+  animation: kiwa-aurora-drift 14s ease-in-out infinite;
+  will-change: transform, filter;
+}

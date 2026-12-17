@@ -1,0 +1,1118 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUp,
+  Check,
+  ChevronRight,
+  Globe,
+  Menu,
+  Moon,
+  Plus,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react';
+import type { WorkspaceView } from '../types';
+import { FooterDotWordmarkCanvas, HeroHalftoneCanvas } from './HalftoneCanvas';
+import { KiwaLogoMark } from './KiwaIcons';
+import '../styles/landing.css';
+
+interface LandingPageProps {
+  onEnterDashboard: (initialView?: WorkspaceView, prefillUrl?: string) => void;
+}
+
+const PRESET_STREAMS = [
+  { label: 'youtube.com/live', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' },
+  { label: 'twitch.tv/stream', url: 'https://www.twitch.tv/videos/2200000000' },
+  { label: 'kick.com/vod', url: 'https://kick.com/xqc' },
+  { label: 'upload video', url: '' },
+];
+
+const PLATFORM_MARQUEE = [
+  'YouTube Shorts',
+  'Instagram Reels',
+  'TikTok',
+  'Facebook Reels',
+  'Twitch',
+  'Kick',
+  'Premiere Pro',
+  'Final Cut',
+];
+
+const SKIP_ITEMS = [
+  { name: 'Expensive clipping subscriptions', desc: 'Another $29/mo tool on your card' },
+  { name: 'Scrubbing 6-hour timelines', desc: 'Hours skipping dead air manually' },
+  { name: 'Waiting on upload queues', desc: 'Slow transfers for every stream' },
+  { name: 'Fixing out-of-sync captions', desc: 'Words drifting away from speech' },
+  { name: 'Complex video editors', desc: 'Twenty timelines just for one Short' },
+];
+
+const STYLE_FILTERS = [
+  { id: 'all', label: 'All styles', count: 6 },
+  { id: 'split', label: 'Dual split', count: 2 },
+  { id: 'pop', label: 'Word pop', count: 2 },
+  { id: 'focus', label: 'Speaker focus', count: 2 },
+] as const;
+
+const STYLE_CARDS = [
+  { id: 's1', cat: 'split', title: 'Dual Speaker Stack', sample: 'BOTH HOSTS IN FRAME', bg: 'bg-[#16181c]', videoUrl: '/media/Raj_Shamani_1920x1080_30fps_subtitled (1).mp4' },
+  { id: 's2', cat: 'pop', title: 'Kinetic Hook Bounce', sample: 'WATCH UNTIL THE END', bg: 'bg-[#18171c]', videoUrl: '/media/MrBeast_1920x1080_30fps_subtitled.mp4' },
+  { id: 's3', cat: 'split', title: 'Facecam + Full Screen', sample: 'LIVE REACTION SPLIT', bg: 'bg-[#15181a]', videoUrl: '/media/xQc_1920x1080_60fps_subtitled (1).mp4' },
+  { id: 's4', cat: 'focus', title: 'Smooth Solo Tracking', sample: 'CENTERED ON SPEAKER', bg: 'bg-[#18181b]', videoUrl: '/media/MrBeast_1920x1080_captioned.mp4' },
+  { id: 's5', cat: 'pop', title: 'Cold-Open Teaser', sample: 'HOOK FIRST, STORY SECOND', bg: 'bg-[#1a1616]', videoUrl: '/media/Raj_Shamani_1920x1080_captioned.mp4' },
+  { id: 's6', cat: 'focus', title: 'Editorial Podcast Frame', sample: 'CLEAN STUDIO LOOK', bg: 'bg-[#161719]', videoUrl: '/media/Raj_Shamani_1920x1080_30fps_subtitled (1).mp4' },
+];
+
+const CREATOR_QUOTES_TOP = [
+  {
+    name: 'Arjun Mehta',
+    handle: '@arjunbuilds · Founders Pod',
+    quote: 'Dropped a 3-hour founder interview link and had 9 tight vertical reels staged before dinner.',
+  },
+  {
+    name: 'Maya Sen',
+    handle: '@mayastreams · Gaming',
+    quote: 'The split-cam layout finally keeps both my facecam and the clutch cleanly in frame with zero overlap.',
+  },
+  {
+    name: 'Rohan Kapoor',
+    handle: '@rohan_casts · Creator',
+    quote: 'No messy prompts or sliders. Paste the link, approve the winners, and export clean MP4s.',
+  },
+  {
+    name: 'Tanya Roy',
+    handle: '@tanyaroy · Finance Show',
+    quote: 'Every clip opens on a complete thought instead of cutting mid-sentence. Huge time saver.',
+  },
+];
+
+const CREATOR_QUOTES_BOTTOM = [
+  {
+    name: 'Devansh Gill',
+    handle: '@devanshgill · Podcast Host',
+    quote: 'Our clips started landing cleanly on the beat with crisp 4K covers ready for Instagram Reels.',
+  },
+  {
+    name: 'Neha Verma',
+    handle: '@nehacreates · Educator',
+    quote: 'I used to lose two hours every Sunday trimming streams. Now it takes ten minutes end to end.',
+  },
+  {
+    name: 'Kabir Joshi',
+    handle: '@kabirplays · Variety',
+    quote: 'Captions stay dead locked to fast speech, and opening Premiere XML exports takes one click.',
+  },
+  {
+    name: 'Sana Khan',
+    handle: '@sanakhan · Daily Shows',
+    quote: 'Having Shorts, Reels, and 4K cover generation in one calm workspace made publishing consistent.',
+  },
+];
+
+const PRO_PLANS = [
+  {
+    id: 'plan_899',
+    label: 'Starter',
+    price: '₹899',
+    term: '110 credits · 55 minutes of clipping',
+    bullets: [
+      '20 clean vertical & split exports',
+      '1 social account 1-click posting',
+      '20 Reels covers & caption bundles',
+      'Standard reframing & hook tools',
+    ],
+  },
+  {
+    id: 'plan_1999',
+    label: 'Growth',
+    price: '₹1,999',
+    term: '250 credits · 125 minutes of clipping',
+    bullets: [
+      '60 clean vertical & split exports',
+      '3 social accounts 1-click posting',
+      '60 Reels covers, copy & polish runs',
+      'Loop-hook booster & silence cutter',
+    ],
+  },
+  {
+    id: 'plan_3999',
+    label: 'Scale',
+    price: '₹3,999',
+    term: '520 credits · 260 minutes of clipping',
+    bullets: [
+      '150 clean vertical & split exports',
+      '7 social accounts 1-click posting',
+      '150 Reels covers, copy & polish runs',
+      'Full editing suite & NLE XML handoff',
+    ],
+  },
+] as const;
+
+const FAQ_GROUPS = [
+  {
+    group: 'The basics',
+    items: [
+      {
+        q: 'What does Kiwa Studio do with a stream link?',
+        a: 'Paste any YouTube, Twitch, Kick, or Facebook link and Kiwa scans the stream for standout moments, cuts clean standalone clips, locks captions to the voice, and frames everything for Shorts and Reels.',
+      },
+      {
+        q: 'Do I need to write prompts or know video editing?',
+        a: 'No. Your link is the entire brief. Kiwa chooses the best moments automatically, and you can review or tweak pacing anytime inside Clip Studio.',
+      },
+      {
+        q: 'Can I upload a video straight from my computer?',
+        a: 'Yes. Drop any MP4, MOV, or MKV recording directly inside Live Stream if your video is already saved on your drive.',
+      },
+    ],
+  },
+  {
+    group: 'The clips',
+    items: [
+      {
+        q: 'Will long 4 to 7 hour streams work?',
+        a: 'Yes. Kiwa scans across the full timeline from start to finish so late-stream moments are never skipped.',
+      },
+      {
+        q: 'What happens when a video has two speakers or a corner facecam?',
+        a: 'Kiwa detects dual hosts or gameplay facecams and stacks them cleanly into a vertical 9:16 split with centered captions so nothing covers a face.',
+      },
+    ],
+  },
+  {
+    group: 'Formats and pricing',
+    items: [
+      {
+        q: 'What do I get for free vs paid plans?',
+        a: 'Every new account starts free with 10 credits (5 minutes of clipping, 0.5 min per credit) and 1 clean export. Paid packs (₹899, ₹1,999, ₹3,999) unlock up to 520 credits, extra exports, 1/3/7 social accounts, and cover bundles via instant UPI QR.',
+      },
+      {
+        q: 'Can I open the cuts in Premiere or Final Cut later?',
+        a: 'Yes. Alongside ready-to-post MP4s and 4K covers, you can download .SRT subtitles, .ASS files, Final Cut FCPXML, and Premiere XML.',
+      },
+    ],
+  },
+];
+
+const BRAND_FILM_SCENES = [
+  { title: 'Paste a link.', sub: 'STREAM URL', progress: 0.25 },
+  { title: 'Find the hook.', sub: 'HYPE PEAK', progress: 0.5 },
+  { title: 'Caption every word.', sub: 'VOICE LOCKED', progress: 0.75, eq: true },
+  { title: 'Kiwa Studio', sub: 'READY TO POST', progress: 1.0 },
+];
+
+export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) => {
+  const heroRef = useRef<HTMLElement | null>(null);
+  const footerRef = useRef<HTMLElement | null>(null);
+
+  const [heroUrl, setHeroUrl] = useState('');
+  const [compareUrl, setCompareUrl] = useState('');
+  const [footerUrl, setFooterUrl] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeStyleFilter, setActiveStyleFilter] = useState<(typeof STYLE_FILTERS)[number]['id']>('all');
+  const [previewStyleCard, setPreviewStyleCard] = useState<(typeof STYLE_CARDS)[number] | null>(null);
+  const [selectedProIdx, setSelectedProIdx] = useState(1); // Default Growth ₹1,999
+  const [openFaqKey, setOpenFaqKey] = useState<string>('0-0');
+  const [filmIdx, setFilmIdx] = useState(0);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return localStorage.getItem('kiwa_theme_v2') === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('kiwa_theme_v2', theme);
+    } catch {}
+  }, [theme]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      setFilmIdx((i) => (i + 1) % BRAND_FILM_SCENES.length);
+    }, 2400);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const submitUrl = (raw: string) => {
+    const clean = raw.trim();
+    if (!clean) {
+      onEnterDashboard('monitor');
+      return;
+    }
+    const normalized = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+    onEnterDashboard('monitor', normalized);
+  };
+
+  const visibleStyles =
+    activeStyleFilter === 'all' ? STYLE_CARDS : STYLE_CARDS.filter((c) => c.cat === activeStyleFilter);
+  const activePro = PRO_PLANS[selectedProIdx];
+  const activeFilm = BRAND_FILM_SCENES[filmIdx];
+
+  return (
+    <div className="lv-landing">
+      {/* =====================================================================
+          1. STICKY MORPHING HEADER
+      ===================================================================== */}
+      <header className="fixed top-0 inset-x-0 z-50 pointer-events-none flex justify-center px-4">
+        <div
+          className={`pointer-events-auto w-full flex items-center justify-between gap-4 transition-all duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+            scrolled
+              ? 'max-w-[900px] h-12 mt-4 px-4 rounded-full border border-[var(--lv-border)] bg-[var(--lv-card)]/90 backdrop-blur-md shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)]'
+              : 'max-w-[1240px] h-14 mt-2 px-2 sm:px-4 rounded-full border border-transparent bg-transparent'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="flex items-center gap-2 text-left shrink-0"
+          >
+            <img
+              src="/brand-icon.png"
+              alt=""
+              className="w-7 h-7 rounded-lg shrink-0 object-contain"
+            />
+            <img
+              src={theme === 'light' ? '/kiwastudio-wordmark-light.png' : '/kiwastudio-wordmark.png'}
+              alt="KiwaStudio"
+              className="h-7 w-auto object-contain"
+            />
+          </button>
+
+          <nav
+            className="hidden lg:flex items-center gap-1 rounded-full border border-[var(--lv-border)] bg-[var(--lv-card)]/85 px-1.5 py-1 backdrop-blur-sm"
+            aria-label="Primary landing navigation"
+          >
+            {[
+              ['#process', 'How it works'],
+              ['#styles', 'Styles'],
+              ['#pricing', 'Pricing'],
+              ['#faq', 'FAQ'],
+            ].map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                className="px-3 py-1 rounded-full text-[13px] font-medium text-[var(--lv-muted)] hover:text-[var(--lv-fg)] hover:bg-white/5 transition-colors"
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              className="w-8 h-8 rounded-full border border-[var(--lv-border)] bg-[var(--lv-card)] text-[var(--lv-muted)] hover:text-[var(--lv-fg)] flex items-center justify-center transition-colors"
+            >
+              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onEnterDashboard('queue')}
+              className="hidden sm:inline-flex px-3 py-1.5 text-[13px] font-medium text-[var(--lv-muted)] hover:text-[var(--lv-fg)] transition-colors"
+            >
+              Review clips
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onEnterDashboard('monitor')}
+              className="lv-btn-primary rounded-full h-9 px-4 text-[13px] font-semibold inline-flex items-center gap-1.5"
+            >
+              <span>Open studio</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle menu"
+              className="lg:hidden w-8 h-8 rounded-full border border-[var(--lv-border)] bg-[var(--lv-card)] flex items-center justify-center"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {mobileMenuOpen && (
+        <div className="fixed inset-x-4 top-20 z-50 rounded-2xl border border-[var(--lv-border)] bg-[var(--lv-card)] p-4 space-y-2 shadow-2xl lg:hidden">
+          {[
+            ['#process', 'How it works'],
+            ['#styles', 'Styles'],
+            ['#pricing', 'Pricing'],
+            ['#faq', 'FAQ'],
+          ].map(([href, label]) => (
+            <a
+              key={href}
+              href={href}
+              onClick={() => setMobileMenuOpen(false)}
+              className="block px-3 py-2 rounded-xl text-sm font-medium text-[var(--lv-fg)] hover:bg-white/5"
+            >
+              {label}
+            </a>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onEnterDashboard('monitor');
+            }}
+            className="lv-btn-cue w-full h-10 rounded-full text-sm mt-2"
+          >
+            Open Studio
+          </button>
+        </div>
+      )}
+
+      {/* =====================================================================
+          2. HERO SECTION (Interactive Ordered-Dither Halftone Canvas + Bare URL Dock)
+      ===================================================================== */}
+      <section ref={heroRef} className="relative isolate pt-36 sm:pt-44 pb-20 px-4 sm:px-6 overflow-hidden">
+        <HeroHalftoneCanvas containerRef={heroRef} />
+
+        <div className="relative z-10 max-w-[820px] mx-auto text-center space-y-6">
+          <h1 className="lv-h1 lv-rise text-[var(--lv-fg)]">
+            Paste a stream link.
+            <br />
+            Get viral shorts.
+          </h1>
+
+          <p
+            className="lv-rise mx-auto max-w-[48ch] text-[15px] sm:text-[17px] font-medium leading-[1.6] text-[var(--lv-muted)]"
+            style={{ animationDelay: '0.08s' }}
+          >
+            It watches your stream, pulls the best moments, captions every word, and frames them for Shorts and Reels.
+          </p>
+
+          {/* Clean Bare 712px URL Input Dock (Zero Clutter) */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitUrl(heroUrl);
+            }}
+            className="lv-rise lv-dock max-w-[712px] mx-auto p-2 text-left"
+            style={{ animationDelay: '0.14s' }}
+          >
+            <label htmlFor="hero-url-input" className="sr-only">
+              Paste your YouTube, Twitch, or Kick stream URL
+            </label>
+            <div className="flex items-center gap-3 px-3 py-2.5">
+              <Globe className="w-4 h-4 text-[var(--lv-muted)] shrink-0" />
+              <input
+                id="hero-url-input"
+                name="streamUrl"
+                type="text"
+                value={heroUrl}
+                onChange={(e) => setHeroUrl(e.target.value)}
+                placeholder="Paste your stream URL"
+                className="w-full bg-transparent text-[14.5px] text-[var(--lv-fg)] placeholder:text-[var(--lv-muted)] focus:outline-none"
+              />
+            </div>
+            <div className="border-t border-[var(--lv-border)] mt-1 pt-2 px-1 pb-1 flex justify-end">
+              <button
+                type="submit"
+                className="lv-btn-cue rounded-full h-11 sm:h-10 w-full sm:w-auto px-5 text-[14px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Generate</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </form>
+
+          <div
+            className="lv-rise flex flex-wrap items-center justify-center gap-2 pt-1 text-[12px]"
+            style={{ animationDelay: '0.2s' }}
+          >
+            <span className="text-[var(--lv-muted)] mr-1">Or try</span>
+            {PRESET_STREAMS.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  if (!item.url) {
+                    onEnterDashboard('monitor');
+                  } else {
+                    setHeroUrl(item.url);
+                  }
+                }}
+                className="kiwa-btn kiwa-btn-white !h-7 !px-3 !text-[12px] lv-mono text-[var(--lv-muted)] hover:text-[var(--lv-fg)]"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          3. PLATFORM MARQUEE STRIP
+      ===================================================================== */}
+      <section className="py-10 border-y border-[var(--lv-border)]">
+        <div className="max-w-[1240px] mx-auto px-4 space-y-5 text-center">
+          <p className="text-[12.5px] text-[var(--lv-muted)]">Made for every platform on launch day</p>
+          <div className="lv-marquee-mask overflow-hidden">
+            <div className="lv-marquee-track gap-12 py-1">
+              {[...PLATFORM_MARQUEE, ...PLATFORM_MARQUEE].map((p, idx) => (
+                <span
+                  key={`${p}-${idx}`}
+                  className="text-[15px] sm:text-[17px] font-medium tracking-tight text-[var(--lv-muted)] hover:text-[var(--lv-fg)] transition-colors whitespace-nowrap"
+                >
+                  {p}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          4. COMPARISON + MINIMAL 3-STEP BENTO (#process)
+      ===================================================================== */}
+      <section id="process" className="py-24 px-4 sm:px-6 max-w-[1160px] mx-auto space-y-16">
+        <div className="text-center space-y-4 max-w-[700px] mx-auto">
+          <h2 className="lv-h2">
+            <span className="block text-[var(--lv-fg)]">No prompt. No editor.</span>
+            <span className="block text-[#ff4f18]">Just your link.</span>
+          </h2>
+          <p className="text-[15px] sm:text-[17px] text-[var(--lv-muted)] leading-relaxed">
+            Skip scrubbing hours of VODs and stitching captions by hand. One link produces ready-to-post shorts.
+          </p>
+        </div>
+
+        {/* Clean 2-Col Comparison */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+          <div className="lv-card p-6 sm:p-8 flex flex-col justify-center space-y-2.5">
+            {SKIP_ITEMS.map((item) => (
+              <div
+                key={item.name}
+                className="flex items-center justify-between gap-4 rounded-xl border border-[var(--lv-border)] bg-[var(--lv-bg)] px-4 py-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-5 h-5 rounded-full border border-[var(--lv-border)] flex items-center justify-center text-[var(--lv-muted)] shrink-0">
+                    <X className="w-3 h-3" />
+                  </span>
+                  <span className="text-[14.5px] font-medium text-[var(--lv-muted)] line-through decoration-[#ff4f18] decoration-2 truncate">
+                    {item.name}
+                  </span>
+                </div>
+                <span className="hidden sm:inline text-[12.5px] text-[var(--lv-muted)] shrink-0">
+                  {item.desc}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="lv-card p-6 sm:p-8 flex flex-col justify-center gap-6">
+            <h3 className="lv-serif text-4xl text-[var(--lv-fg)]">Paste one link.</h3>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submitUrl(compareUrl || heroUrl);
+              }}
+              className="lv-dock p-2"
+            >
+              <label htmlFor="compare-url-input" className="sr-only">
+                Paste stream link
+              </label>
+              <div className="flex items-center gap-2.5 px-3 py-2">
+                <Globe className="w-4 h-4 text-[var(--lv-muted)] shrink-0" />
+                <input
+                  id="compare-url-input"
+                  name="compareStreamUrl"
+                  type="text"
+                  value={compareUrl}
+                  onChange={(e) => setCompareUrl(e.target.value)}
+                  placeholder="Paste your YouTube or Twitch link"
+                  className="w-full bg-transparent text-[14px] text-[var(--lv-fg)] placeholder:text-[var(--lv-muted)] focus:outline-none"
+                />
+              </div>
+              <div className="border-t border-[var(--lv-border)] mt-1 pt-2 px-1 pb-1 flex justify-end">
+                <button
+                  type="submit"
+                  className="lv-btn-cue rounded-full h-9 px-4 text-[13px] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Generate</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {/* Exact LaunchVideo 3-Step Bento Grid (Minimal Visual Stage Top + 2-Line Footer) */}
+        <ol className="grid gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+          {/* Box 1: 1 Drop your link */}
+          <li className="lv-card p-6 flex flex-col justify-between gap-8">
+            <div className="pt-4 space-y-4">
+              <div className="rounded-2xl border border-[var(--lv-border)] bg-[var(--lv-bg)] px-4 py-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Globe className="w-4 h-4 text-[var(--lv-muted)] shrink-0" />
+                  <span className="lv-mono text-[15px] text-[var(--lv-fg)] lv-typing">
+                    yourstream.live
+                  </span>
+                </div>
+                <span className="rounded-full border border-[var(--lv-border)] px-2.5 py-0.5 text-[11px] text-[var(--lv-muted)] shrink-0">
+                  Auto captions
+                </span>
+              </div>
+              <div className="flex items-center justify-between px-1">
+                <span className="inline-flex items-center gap-2 text-[13px] text-[var(--lv-muted)]">
+                  <span className="w-2 h-2 rounded-full bg-[#ff4f18] animate-pulse" />
+                  <span>Watching stream…</span>
+                </span>
+                <span className="lv-btn-cue rounded-full px-3.5 py-1 text-[12px]">
+                  Generate &gt;
+                </span>
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--lv-border)] pt-5">
+              <div className="text-[17px] font-semibold text-[var(--lv-fg)]">
+                <span className="lv-tabular text-[var(--lv-muted)] mr-2 font-medium">1</span>
+                Drop your link
+              </div>
+              <p className="text-[15px] text-[var(--lv-muted)] mt-1">
+                Any stream or recorded video. That&apos;s the whole brief.
+              </p>
+            </div>
+          </li>
+
+          {/* Right Stack: Step 2 & Step 3 */}
+          <div className="space-y-5">
+            <li className="lv-card p-6 space-y-6">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+                {[
+                  { label: 'Reads stream', delay: '0s' },
+                  { label: 'Picks highlights', delay: '0.35s' },
+                  { label: 'Frames faces', delay: '0.7s' },
+                  { label: 'Adds captions', delay: '1.05s' },
+                ].map((stage) => (
+                  <div key={stage.label} className="space-y-2.5">
+                    <div className="h-1.5 rounded-full bg-[var(--lv-card-2)] overflow-hidden">
+                      <div
+                        className="h-full w-full rounded-full bg-[#ff4f18] lv-progress-fill"
+                        style={{ animationDelay: stage.delay }}
+                      />
+                    </div>
+                    <p className="text-[12px] text-[var(--lv-muted)]">{stage.label}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-[var(--lv-border)] pt-5">
+                <div className="text-[17px] font-semibold text-[var(--lv-fg)]">
+                  <span className="lv-tabular text-[var(--lv-muted)] mr-2 font-medium">2</span>
+                  We build the clips
+                </div>
+                <p className="text-[15px] text-[var(--lv-muted)] mt-1">
+                  Kiwa finds the peak moments, centers both speakers, and syncs every word.
+                </p>
+              </div>
+            </li>
+
+            <li className="lv-card p-6 space-y-5">
+              <div className="lv-grid-stage relative rounded-xl border border-[var(--lv-border)] p-5 overflow-hidden flex items-center justify-center gap-4 min-h-[196px]">
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'radial-gradient(320px 140px at 50% 60%, rgba(255,79,24,0.22), transparent 72%)',
+                  }}
+                />
+                {/* Synchronized 16:9 Animated Preview */}
+                <div className="relative z-10 w-[58%] aspect-video rounded-xl border border-[var(--lv-border)] bg-[#141517] p-3.5 flex flex-col justify-between shadow-lg">
+                  <span className="lv-mono text-[9.5px] text-[#a3a8b1]">{activeFilm.sub}</span>
+                  <div className="text-center font-semibold tracking-tight text-sm sm:text-base text-[#f4f5f7]">
+                    {activeFilm.title}
+                  </div>
+                  <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-[#ff4f18] transition-all duration-500 rounded-full"
+                      style={{ width: `${activeFilm.progress * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Synchronized 9:16 Vertical Frame */}
+                <div className="relative z-10 w-[86px] sm:w-[98px] aspect-[9/16] rounded-xl border-2 border-[#ff4f18] bg-[#141517] p-2.5 flex flex-col justify-between shadow-[0_12px_30px_-10px_rgba(255,79,24,0.6)]">
+                  <span className="lv-mono text-[9px] text-[#ff4f18]">9:16</span>
+                  <div className="text-center text-[10.5px] font-semibold leading-tight text-[#f4f5f7]">
+                    {activeFilm.title}
+                  </div>
+                  <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-[#ff4f18] transition-all duration-500 rounded-full"
+                      style={{ width: `${activeFilm.progress * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-[var(--lv-border)] pt-5">
+                <div className="text-[17px] font-semibold text-[var(--lv-fg)]">
+                  <span className="lv-tabular text-[var(--lv-muted)] mr-2 font-medium">3</span>
+                  Boom, it&apos;s ready
+                </div>
+                <p className="text-[15px] text-[var(--lv-muted)] mt-1">
+                  Clean vertical shorts and split cams in minutes, ready for Reels and Shorts.
+                </p>
+              </div>
+            </li>
+          </div>
+        </ol>
+      </section>
+
+      {/* =====================================================================
+          5. STYLES SHOWCASE (#styles — Minimal Cards, Zero Clutter)
+      ===================================================================== */}
+      <section id="styles" className="py-24 px-4 sm:px-6 max-w-[1160px] mx-auto space-y-10">
+        <div className="text-center space-y-4">
+          <h2 className="lv-h2">
+            <span className="block text-[var(--lv-fg)]">Start from a format you like.</span>
+            <span className="block text-[var(--lv-muted)]">Your stream, clean pacing.</span>
+          </h2>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+            {STYLE_FILTERS.map((f) => {
+              const active = activeStyleFilter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setActiveStyleFilter(f.id)}
+                  className={`rounded-full px-3.5 py-1.5 text-[13px] inline-flex items-center gap-2 transition-all cursor-pointer ${
+                    active
+                      ? 'lv-btn-primary font-medium'
+                      : 'lv-btn-secondary text-[var(--lv-muted)] hover:text-[var(--lv-fg)]'
+                  }`}
+                >
+                  <span>{f.label}</span>
+                  <span className="lv-mono text-[11px] opacity-60">{f.count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {visibleStyles.map((card) => (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => setPreviewStyleCard(card)}
+              className="group text-left lv-card overflow-hidden p-5 flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-1 cursor-pointer"
+            >
+              <div
+                className={`relative rounded-xl border border-[var(--lv-border)] ${card.bg} h-[168px] overflow-hidden flex items-center justify-center`}
+              >
+                <video
+                  src={encodeURI(card.videoUrl)}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[15.5px] font-semibold text-[var(--lv-fg)]">{card.title}</span>
+                <ArrowRight className="w-4 h-4 text-[var(--lv-muted)] group-hover:text-[#ff4f18] transition-colors shrink-0" />
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* =====================================================================
+          6. HUMAN CREATOR SOCIAL PROOF MARQUEE
+      ===================================================================== */}
+      <section className="py-20 border-t border-[var(--lv-border)] space-y-10 overflow-hidden">
+        <div className="text-center px-4">
+          <h2 className="lv-h2">
+            <span className="block text-[var(--lv-fg)]">Creators noticed.</span>
+            <span className="block text-[var(--lv-muted)]">Clipped in their words.</span>
+          </h2>
+        </div>
+
+        <div className="space-y-4">
+          <div className="lv-marquee-mask overflow-hidden">
+            <div className="lv-marquee-track gap-4">
+              {[...CREATOR_QUOTES_TOP, ...CREATOR_QUOTES_TOP].map((c, idx) => (
+                <article key={`t-${idx}`} className="lv-card w-[360px] sm:w-[416px] shrink-0 p-6 space-y-3">
+                  <div>
+                    <div className="text-[14.5px] font-semibold text-[var(--lv-fg)]">{c.name}</div>
+                    <div className="text-[12px] text-[var(--lv-muted)]">{c.handle}</div>
+                  </div>
+                  <p className="text-[14px] text-[var(--lv-fg)]/85 leading-relaxed">{c.quote}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="lv-marquee-mask overflow-hidden">
+            <div className="lv-marquee-track lv-marquee-reverse gap-4">
+              {[...CREATOR_QUOTES_BOTTOM, ...CREATOR_QUOTES_BOTTOM].map((c, idx) => (
+                <article key={`b-${idx}`} className="lv-card w-[360px] sm:w-[416px] shrink-0 p-6 space-y-3">
+                  <div>
+                    <div className="text-[14.5px] font-semibold text-[var(--lv-fg)]">{c.name}</div>
+                    <div className="text-[12px] text-[var(--lv-muted)]">{c.handle}</div>
+                  </div>
+                  <p className="text-[14px] text-[var(--lv-fg)]/85 leading-relaxed">{c.quote}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          7. CLEAN 2-CARD PRICING (#pricing — LaunchVideo Generous Breathing Room)
+      ===================================================================== */}
+      <section id="pricing" className="py-24 px-4 sm:px-6 max-w-[960px] mx-auto space-y-12">
+        <div className="text-center space-y-3 max-w-[680px] mx-auto">
+          <h2 className="lv-h2">
+            <span className="block text-[var(--lv-fg)]">Make it yours.</span>
+            <span className="block text-[var(--lv-muted)]">Start free. Scale when ready.</span>
+          </h2>
+        </div>
+
+        <div className="grid gap-5 text-left md:grid-cols-2">
+          {/* Card 1: Free Starter */}
+          <div className="rounded-[28px] border border-[var(--lv-border)] bg-[var(--lv-card)] p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <h3 className="text-[17px] font-semibold text-[var(--lv-fg)]">Free Starter</h3>
+              <div className="mt-4 lv-tabular text-[48px] font-semibold tracking-tight leading-none text-[var(--lv-fg)]">
+                ₹0
+              </div>
+              <p className="mt-2 text-[14px] text-[var(--lv-muted)]">10 free credits · 1 export included</p>
+
+              <ul className="mt-6 border-t border-[var(--lv-border)] pt-6 space-y-3 text-[15px] text-[var(--lv-muted)]">
+                {[
+                  'Up to 5 minutes of stream clipping',
+                  'Vertical framing and subtitle editing',
+                  '1 clean video download included',
+                  'No card required to start',
+                ].map((b) => (
+                  <li key={b} className="flex items-start gap-2.5">
+                    <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-1" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Card 2: Creator Plans (₹899 / ₹1,999 / ₹3,999 selector) */}
+          <div className="rounded-[28px] border border-[var(--lv-border)] bg-[var(--lv-card)] p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-[17px] font-semibold text-[var(--lv-fg)]">Creator Pack</h3>
+                <div className="inline-flex rounded-full border border-[var(--lv-border)] bg-[var(--lv-bg)] p-0.5">
+                  {PRO_PLANS.map((p, idx) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setSelectedProIdx(idx)}
+                      className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
+                        selectedProIdx === idx
+                          ? 'bg-[#ff4f18] text-[#141517]'
+                          : 'text-[var(--lv-muted)] hover:text-[var(--lv-fg)]'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 lv-tabular text-[48px] font-semibold tracking-tight leading-none text-[var(--lv-fg)]">
+                {activePro.price}
+              </div>
+              <p className="mt-2 text-[14px] text-[var(--lv-muted)]">{activePro.term}</p>
+
+              <ul className="mt-6 border-t border-[var(--lv-border)] pt-6 space-y-3 text-[15px] text-[var(--lv-muted)]">
+                {activePro.bullets.map((b) => (
+                  <li key={b} className="flex items-start gap-2.5">
+                    <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-1" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Footer Control Row */}
+          <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-4 pt-2">
+            <button
+              type="button"
+              onClick={() => onEnterDashboard('plan')}
+              className="lv-btn-primary h-11 rounded-full px-6 text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>Start clipping</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            <p className="text-[12.5px] text-[var(--lv-muted)]">
+              1 credit = 0.5 minutes of stream clipping · Activate instantly via UPI QR.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          8. STICKY FAQ ACCORDION (#faq) WITH INTERACTIVE DOODLE STAGE
+      ===================================================================== */}
+      <section id="faq" className="py-24 px-4 sm:px-6 max-w-[1160px] mx-auto border-t border-[var(--lv-border)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-12 items-start">
+          <div className="lg:sticky lg:top-24 space-y-6">
+            <div className="space-y-3">
+              <h2 className="lv-h2 text-[var(--lv-fg)]">Questions.</h2>
+              <p className="text-[15px] text-[var(--lv-muted)] max-w-sm leading-relaxed">
+                How Kiwa Studio turns long streams into ready-to-post Reels and Shorts.
+              </p>
+            </div>
+
+            <div className="pt-2 flex items-center justify-center lg:justify-start min-h-[260px]">
+              <img
+                key={openFaqKey || 'default'}
+                src={openFaqKey ? `/doodles/faq-${openFaqKey}.png` : '/doodles/doodle-studio.png'}
+                alt="Illustration for selected FAQ question"
+                className="lv-rise max-h-[300px] w-auto object-contain"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-8">
+            {FAQ_GROUPS.map((grp, gi) => (
+              <div key={grp.group} className="space-y-2">
+                <div className="text-[12px] font-medium text-[var(--lv-muted)] pb-2">{grp.group}</div>
+                <div className="divide-y divide-[var(--lv-border)] border-y border-[var(--lv-border)]">
+                  {grp.items.map((item, ii) => {
+                    const key = `${gi}-${ii}`;
+                    const isOpen = openFaqKey === key;
+                    return (
+                      <div key={item.q} className="py-4">
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaqKey(isOpen ? '' : key)}
+                          className="w-full flex items-center justify-between gap-4 text-left cursor-pointer"
+                        >
+                          <span className="text-[15px] font-medium text-[var(--lv-fg)]">{item.q}</span>
+                          <span className="w-7 h-7 rounded-full border border-[var(--lv-border)] flex items-center justify-center text-[var(--lv-muted)] shrink-0">
+                            <Plus
+                              className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                                isOpen ? 'rotate-45 text-[#ff4f18]' : ''
+                              }`}
+                            />
+                          </span>
+                        </button>
+                        {isOpen && (
+                          <p className="pt-3 pr-10 text-[14px] text-[var(--lv-muted)] leading-relaxed">
+                            {item.a}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          9. PRE-FOOTER CTA + INTERACTIVE DOTFIELD FOOTER WORDMARK
+      ===================================================================== */}
+      <section className="px-4 sm:px-6 pb-16 max-w-[1160px] mx-auto">
+        <div className="rounded-[28px] border border-[var(--lv-border)] bg-[var(--lv-card)] p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center overflow-hidden">
+          <div className="lg:col-span-7 space-y-6">
+            <h2 className="lv-h2 text-[var(--lv-fg)]">Your stream deserves shorts.</h2>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submitUrl(footerUrl);
+              }}
+              className="lv-dock p-2"
+            >
+              <label htmlFor="footer-url-input" className="sr-only">
+                Paste stream link
+              </label>
+              <div className="flex items-center gap-3 px-3 py-2">
+                <Globe className="w-4 h-4 text-[var(--lv-muted)] shrink-0" />
+                <input
+                  id="footer-url-input"
+                  name="footerStreamUrl"
+                  type="text"
+                  value={footerUrl}
+                  onChange={(e) => setFooterUrl(e.target.value)}
+                  placeholder="Paste your stream URL"
+                  className="w-full bg-transparent text-[14px] text-[var(--lv-fg)] placeholder:text-[var(--lv-muted)] focus:outline-none"
+                />
+              </div>
+              <div className="border-t border-[var(--lv-border)] mt-1 pt-2 px-1 pb-1 flex justify-end">
+                <button
+                  type="submit"
+                  className="lv-btn-cue rounded-full h-10 px-5 text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <span>Generate</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center">
+            <img
+              src="/doodles/doodle-hero.png"
+              alt="Creator watching KiwaStudio turn a stream link into shorts"
+              className="w-full max-w-[380px] h-auto object-contain"
+            />
+          </div>
+        </div>
+      </section>
+
+      <footer ref={footerRef} className="border-t border-[var(--lv-border)] pt-14 pb-10 px-4 sm:px-6 max-w-[1240px] mx-auto space-y-10">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-8 text-[13px]">
+          <div className="col-span-2 space-y-3">
+            <div className="flex items-center gap-2">
+              <img src="/brand-icon.png" alt="" className="w-6 h-6 rounded-md shrink-0 object-contain" />
+              <img
+                src={theme === 'light' ? '/kiwastudio-wordmark-light.png' : '/kiwastudio-wordmark.png'}
+                alt="KiwaStudio"
+                className="h-6 w-auto object-contain"
+              />
+            </div>
+            <p className="text-[var(--lv-muted)] max-w-xs leading-relaxed">
+              Paste a stream link and turn hours of live content into captioned shorts ready for every feed.
+            </p>
+            <img
+              src="/doodles/doodle-footer.png"
+              alt="Creators walking with KiwaStudio"
+              className="h-28 w-auto object-contain pt-1"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[12px] font-medium text-[var(--lv-fg)]">Product</div>
+            <button type="button" onClick={() => onEnterDashboard('monitor')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
+              Live Stream
+            </button>
+            <button type="button" onClick={() => onEnterDashboard('queue')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
+              Review Clips
+            </button>
+            <button type="button" onClick={() => onEnterDashboard('studio')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
+              Clip Studio
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[12px] font-medium text-[var(--lv-fg)]">Workflow</div>
+            <button type="button" onClick={() => onEnterDashboard('posts')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
+              Post &amp; Schedule
+            </button>
+            <button type="button" onClick={() => onEnterDashboard('ops')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
+              R&amp;D Lab
+            </button>
+            <button type="button" onClick={() => onEnterDashboard('guide')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
+              How It Works
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[12px] font-medium text-[var(--lv-fg)]">Account</div>
+            <button type="button" onClick={() => onEnterDashboard('plan')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
+              Pricing &amp; Credits
+            </button>
+            <a href="#faq" className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
+              FAQ
+            </a>
+          </div>
+        </div>
+
+        {/* Interactive DotField Canvas Wordmark (glows #FF4F18 + repels on hover) */}
+        <FooterDotWordmarkCanvas text="Kiwa Studio" footerRef={footerRef} />
+
+        <div className="border-t border-[var(--lv-border)] pt-6 flex flex-wrap items-center justify-between gap-4 text-[12px] text-[var(--lv-muted)]">
+          <span>Kiwa Studio</span>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="inline-flex items-center gap-1.5 text-[var(--lv-muted)] hover:text-[var(--lv-fg)] cursor-pointer"
+          >
+            <span>Back to top</span>
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </footer>
+      {previewStyleCard && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setPreviewStyleCard(null)}
+        >
+          <div
+            className="relative w-full max-w-[860px] rounded-2xl border border-white/15 bg-[#121316] overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+              <div className="flex items-center gap-2.5">
+                <span className="text-sm font-semibold text-white">{previewStyleCard.title}</span>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-white/75">
+                  {previewStyleCard.sample}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewStyleCard(null)}
+                className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <div className="bg-black">
+              <video
+                src={encodeURI(previewStyleCard.videoUrl)}
+                controls
+                autoPlay
+                playsInline
+                className="w-full max-h-[68vh] object-contain"
+              />
+            </div>
+            <div className="flex items-center justify-between px-5 py-3.5 border-t border-white/10 bg-[#16171b]">
+              <span className="text-xs text-[#8c93a3]">
+                Rendered with KiwaStudio · 30fps CFR + burned captions
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewStyleCard(null);
+                  onEnterDashboard('studio');
+                }}
+                className="lv-btn-primary rounded-full px-4 py-1.5 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Open in Studio</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
