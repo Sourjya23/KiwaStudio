@@ -324,19 +324,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
 
             <button
               type="button"
-              onClick={() => onEnterDashboard('queue')}
-              className="hidden sm:inline-flex px-3 py-1.5 text-[13px] font-medium text-[var(--lv-muted)] hover:text-[var(--lv-fg)] transition-colors"
+              onClick={() => {
+                if (isLocalhost) {
+                  onEnterDashboard('queue');
+                } else {
+                  document.getElementById('styles')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              className="hidden sm:inline-flex px-3 py-1.5 text-[13px] font-medium text-[var(--lv-muted)] hover:text-[var(--lv-fg)] transition-colors cursor-pointer"
             >
               Review clips
             </button>
 
-            <button
-              type="button"
-              onClick={() => onEnterDashboard('monitor')}
-              className="lv-btn-primary rounded-full h-9 px-4 text-[13px] font-semibold inline-flex items-center gap-1.5"
-            >
-              <span>Open studio</span>
-            </button>
+            {isLocalhost && (
+              <button
+                type="button"
+                onClick={() => onEnterDashboard('monitor')}
+                className="lv-btn-primary rounded-full h-9 px-4 text-[13px] font-semibold inline-flex items-center gap-1.5"
+              >
+                <span>Open studio</span>
+              </button>
+            )}
 
             <button
               type="button"
