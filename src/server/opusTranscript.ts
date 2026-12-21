@@ -91,8 +91,21 @@ export async function extractTranscriptFromUrl(
     );
 
     const files = fs.readdirSync(work).filter((f) => f.startsWith(tag));
-    const json3File = files.find((f) => f.endsWith('.json3'));
-    const textSubFile = files.find((f) => f.endsWith('.vtt') || f.endsWith('.srt'));
+    const preferredOrder = (list: string[]) =>
+      [...list].sort((a, b) => {
+        const rank = (name: string) => {
+          const lower = name.toLowerCase();
+          if (langCode !== 'auto' && lower.includes(`.${langMeta.ytSubLang.toLowerCase()}`)) return 0;
+          if (/\.en-orig\./.test(lower)) return 1;
+          if (/\.en\./.test(lower)) return 2;
+          if (/\.en-(us|gb)\./.test(lower)) return 3;
+          if (/\.en-/.test(lower)) return 4;
+          return 10;
+        };
+        return rank(a) - rank(b);
+      });
+    const json3File = preferredOrder(files.filter((f) => f.endsWith('.json3')))[0];
+    const textSubFile = preferredOrder(files.filter((f) => f.endsWith('.vtt') || f.endsWith('.srt')))[0];
 
     let segments: TimedSegment[] = [];
     let source: TranscriptExtractionResult['source'] = 'none';

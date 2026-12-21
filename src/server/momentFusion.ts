@@ -17,6 +17,31 @@ import { findTurnMarkers } from '../lib/opusReadability';
 import type { AudioPrescanResult } from './audioPrescan';
 import type { ChatReplayAnalysis, ViewerClipBoost } from './chatReplay';
 import { runTemporalTcnHighlightScorer, type TemporalStepFeatures } from './temporalTcn';
+import { snapRangeToVoiceValleys, type VoiceValley } from './voiceValleys';
+import {
+  evaluateEntertainmentTopic,
+  type EntertainmentProfile,
+  type EntertainmentVerdict,
+} from './entertainmentGate';
+import {
+  applyBoundaryHygiene,
+  BOUNDARY_HYGIENE_CONSTANTS,
+  overlapContainmentRatio,
+  type TailTrimReason,
+} from './clipBoundaryHygiene';
+
+export type SelectionDisposition = 'selected' | 'filtered_overlap' | 'filtered_limit';
+
+export interface SelectionAudit {
+  candidateId: string;
+  startSec: number;
+  endSec: number;
+  viralScore99: number;
+  disposition: SelectionDisposition;
+  reason: string;
+  absorbedColdOpen?: boolean;
+  trimmedTailReason?: TailTrimReason;
+}
 
 export type SignalSource = 'chat' | 'audio' | 'transcript' | 'heatmap' | 'motion' | 'chapter' | 'viewer-clip';
 
@@ -69,10 +94,15 @@ export interface FusionCandidate {
   suggestedTitle?: string;
   tcnArcProb?: number;
   tcnPattern?: string;
+  entertainmentVerdict?: EntertainmentVerdict;
+  entertainmentProfile?: EntertainmentProfile;
+  absorbedColdOpen?: boolean;
+  trimmedTailReason?: TailTrimReason;
 }
 
 export interface FusionPipelineInput {
   sourceKey: string;
+  voiceValleys?: VoiceValley[];
   durationSec: number;
   targetDurationSec: number;
   maxClips: number;
@@ -93,6 +123,7 @@ export interface FusionPipelineOutput {
   totalFusedCandidates: number;
   signalsUsed: SignalSource[];
   timelineSeries: TimelineSignalPoint[];
+  audit?: SelectionAudit[];
 }
 
 const BIN_SEC = 5.0;
@@ -132,7 +163,8 @@ export function snapBoundariesToWords(
   segments: TimedSegment[],
   minDur: number,
   maxDur: number,
-  totalDur: number
+  totalDur: number,
+  voiceValleys?: VoiceValley[]
 ): { startSec: number; endSec: number } {
   const words: Array<{ startSec: number; endSec: number }> = [];
   for (const s of segments) {
@@ -194,6 +226,15 @@ export function snapBoundariesToWords(
 
   snappedStart = Math.max(0, snappedStart);
   snappedEnd = Math.min(totalDur, Math.max(snappedStart + 4, snappedEnd));
+
+  if (voiceValleys && voiceValleys.length > 0) {
+    const vSnapped = snapRangeToVoiceValleys(snappedStart, snappedEnd, voiceValleys, totalDur);
+    if (vSnapped.endSec - vSnapped.startSec >= minDur && vSnapped.endSec - vSnapped.startSec <= maxDur) {
+      snappedStart = vSnapped.startSec;
+      snappedEnd = vSnapped.endSec;
+    }
+  }
+
   return {
     startSec: Number(snappedStart.toFixed(2)),
     endSec: Number(snappedEnd.toFixed(2)),
@@ -732,7 +773,8 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
       input.segments,
       minDur,
       maxDur,
-      durationSec
+      durationSec,
+      input.voiceValleys
     );
 
     // STANDS ALONE context guard: avoid opening mid-thought on a dangling pronoun
@@ -760,6 +802,21 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
         );
         danglingOpener = false;
       }
+    }
+
+    // AutoClip Phase 1 boundary hygiene: absorb bare causal cold-open connectors & trim dangling tails
+    const hygiene = applyBoundaryHygiene(
+      input.segments,
+      snapped.startSec,
+      snapped.endSec,
+      durationSec
+    );
+    if (hygiene.absorbedColdOpen || hygiene.trimmedTailReason) {
+      snapped = { startSec: hygiene.startSec, endSec: hygiene.endSec };
+      winSegs = input.segments.filter(
+        (s) => s.endSec >= snapped.startSec && s.startSec <= snapped.endSec
+      );
+      if (hygiene.absorbedColdOpen) danglingOpener = false;
     }
     const text = winSegs.map((s) => s.text).join(' ').trim();
 
@@ -925,6 +982,16 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
     const motionDelta = Number((subscores.motion ?? Math.max(0.3, combined01 * 0.8)).toFixed(2));
     const chatVelocity = Number((subscores.chat ?? Math.max(0.28, combined01 * 0.78)).toFixed(2));
     const transcriptExcitement = Number((subscores.transcript ?? Math.max(0.3, combined01 * 0.82)).toFixed(2));
+    const entGate = evaluateEntertainmentTopic({
+      text,
+      hookSentence,
+      audioEnergy,
+      chatVelocity,
+      durationSec: snapped.endSec - snapped.startSec,
+    });
+    if (entGate.verdict === 'GREENLIGHT') {
+      reasonTags.push(`Topic: ${entGate.profile}`);
+    }
 
     return {
       id: `mom_${stableHash(`${input.sourceKey}:${snapped.startSec}`).toString(36)}`,
@@ -940,6 +1007,8 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
       audioEnergy,
       motionDelta,
       chatVelocity,
+      entertainmentVerdict: entGate.verdict,
+      entertainmentProfile: entGate.profile,
       transcriptExcitement,
       tier,
       coldOpenHookSec,
@@ -949,6 +1018,8 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
       dominantChatReaction,
       tcnArcProb: tcnPred.arcProb01,
       tcnPattern: tcnPred.patternLabel,
+      absorbedColdOpen: hygiene.absorbedColdOpen || undefined,
+      trimmedTailReason: hygiene.trimmedTailReason,
     };
   });
 
@@ -1000,15 +1071,29 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
   const minPeakGap = Math.max(25, targetDur * 0.75);
   const rankedAll = [...scored].sort((a, b) => b.viralScore99 - a.viralScore99);
   const nmsKept: FusionCandidate[] = [];
+  const audit: SelectionAudit[] = [];
 
   for (const cand of rankedAll) {
     const conflicts = nmsKept.some(
       (k) =>
         Math.abs(k.peakSec - cand.peakSec) < minPeakGap ||
-        intervalIoU(k.startSec, k.endSec, cand.startSec, cand.endSec) > 0.35
+        intervalIoU(k.startSec, k.endSec, cand.startSec, cand.endSec) > 0.35 ||
+        overlapContainmentRatio(k.startSec, k.endSec, cand.startSec, cand.endSec) >
+          BOUNDARY_HYGIENE_CONSTANTS.OVERLAP_CONTAINMENT_MAX
     );
     if (!conflicts) {
       nmsKept.push(cand);
+    } else {
+      audit.push({
+        candidateId: cand.id,
+        startSec: cand.startSec,
+        endSec: cand.endSec,
+        viralScore99: cand.viralScore99,
+        disposition: 'filtered_overlap',
+        reason: 'Overlaps a higher-scoring clip (IoU > 0.35 or containment > 80%)',
+        absorbedColdOpen: cand.absorbedColdOpen,
+        trimmedTailReason: cand.trimmedTailReason,
+      });
     }
   }
 
@@ -1027,6 +1112,31 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
   const promotedIds = new Set(promotedMoments.map((m) => m.id));
   const reviewMoments = nmsKept.filter((c) => !promotedIds.has(c.id));
 
+  for (const m of promotedMoments) {
+    audit.push({
+      candidateId: m.id,
+      startSec: m.startSec,
+      endSec: m.endSec,
+      viralScore99: m.viralScore99,
+      disposition: 'selected',
+      reason: m.whyViral || m.reasonTags.join(' • '),
+      absorbedColdOpen: m.absorbedColdOpen,
+      trimmedTailReason: m.trimmedTailReason,
+    });
+  }
+  for (const m of reviewMoments) {
+    audit.push({
+      candidateId: m.id,
+      startSec: m.startSec,
+      endSec: m.endSec,
+      viralScore99: m.viralScore99,
+      disposition: 'filtered_limit',
+      reason: 'Ranked below top clip limit; kept in review pool',
+      absorbedColdOpen: m.absorbedColdOpen,
+      trimmedTailReason: m.trimmedTailReason,
+    });
+  }
+
   return {
     moments: promotedMoments,
     reviewMoments: reviewMoments.slice(0, Math.max(24, input.maxClips * 4)),
@@ -1034,5 +1144,6 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
     totalFusedCandidates: scored.length,
     signalsUsed,
     timelineSeries,
+    audit,
   };
 }

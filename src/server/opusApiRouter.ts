@@ -33,6 +33,7 @@ import type {
   WordCue,
 } from '../types';
 import { getMediaCapabilities, getPublicClipsDir, getWorkDir } from './mediaTools';
+import { isLoopbackRequest, resolveSafeLocalPath } from './localSecurityGuard';
 import { prepareContextHookAndCaptions } from './autoHookCaptioner';
 import { buildDailyReachPlaybook } from './dailyReachStrategist';
 import { synthesizeNarrativePostCaption } from './narrativeCaptionWriter';
@@ -255,15 +256,25 @@ async function handleOpusMiddlewareInner(
   const pathname = parsedUrl.pathname;
   const method = (req.method || 'GET').toUpperCase();
 
+  if (pathname.startsWith('/api/')) {
+    const loopCheck = isLoopbackRequest(req);
+    if (!loopCheck.ok) {
+      sendJson(res, 403, { ok: false, error: `Forbidden (${loopCheck.reason || 'non_loopback'})` });
+      return true;
+    }
+  }
+
   // Serve generated MP4/JPG files directly so both dev and vite preview work seamlessly
   if ((pathname.startsWith('/generated-clips/') || pathname.startsWith('/clips/')) && method === 'GET') {
     const safeName = path.basename(pathname);
-    const candidates = [
-      path.join(getPublicClipsDir(), safeName),
-      path.resolve(process.cwd(), 'public/clips', safeName),
-      path.resolve(process.cwd(), 'public/generated-clips', safeName),
+    const roots = [
+      getPublicClipsDir(),
+      path.resolve(process.cwd(), 'public/clips'),
+      path.resolve(process.cwd(), 'public/generated-clips'),
     ];
-    const fullPath = candidates.find((c) => fs.existsSync(c));
+    const fullPath = roots
+      .map((root) => resolveSafeLocalPath(root, safeName))
+      .find((p): p is string => Boolean(p && fs.existsSync(p)));
     if (!fullPath) {
       res.statusCode = 404;
       res.end('Not found');
@@ -485,7 +496,7 @@ async function handleOpusMiddlewareInner(
   if (pathname === '/api/opus/analyze-hook' && method === 'POST') {
     try {
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Local clip video path not found on disk.' });
         return true;
@@ -505,7 +516,7 @@ async function handleOpusMiddlewareInner(
   if (pathname === '/api/opus/storyboard' && method === 'POST') {
     try {
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Local clip file not found.' });
         return true;
@@ -526,7 +537,7 @@ async function handleOpusMiddlewareInner(
   if (pathname === '/api/opus/audio-sync-profile' && method === 'POST') {
     try {
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 200, {
           ok: true,
@@ -563,7 +574,7 @@ async function handleOpusMiddlewareInner(
         return true;
       }
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Source video MP4 not found locally for voice alignment.' });
         return true;
@@ -652,12 +663,16 @@ async function handleOpusMiddlewareInner(
         return true;
       }
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Source video file not found locally for editing.' });
         return true;
       }
-      const cues = Array.isArray(body.cues) ? (body.cues as WordCue[]) : [];
+      const cues = Array.isArray(body.cues)
+        ? (body.cues as WordCue[])
+        : Array.isArray(body.captions)
+          ? (body.captions as WordCue[])
+          : [];
       const init = createInitialEditingScript({
         clipId: String(body.clipId || path.basename(fp, path.extname(fp))),
         durationSec: Number(body.durationSec || 30),
@@ -733,7 +748,7 @@ async function handleOpusMiddlewareInner(
         });
         return true;
       }
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Source video file not found locally for rendering.' });
         return true;
@@ -760,7 +775,11 @@ async function handleOpusMiddlewareInner(
         vignette: 0.08,
         playbackSpeed: 1,
       };
-      const cues = Array.isArray(body.cues) ? (body.cues as WordCue[]) : [];
+      const cues = Array.isArray(body.cues)
+        ? (body.cues as WordCue[])
+        : Array.isArray(body.captions)
+          ? (body.captions as WordCue[])
+          : [];
       const facecamRoi = body.facecamRoi as { x: number; y: number; w: number; h: number } | undefined;
 
       if (body.multiFormat) {
@@ -809,7 +828,7 @@ async function handleOpusMiddlewareInner(
         return true;
       }
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Source video file not found locally for reframe analysis.' });
         return true;
@@ -867,7 +886,7 @@ async function handleOpusMiddlewareInner(
         return true;
       }
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Source video file not found locally for Auto-Polish.' });
         return true;
@@ -907,7 +926,7 @@ async function handleOpusMiddlewareInner(
         return true;
       }
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Source video file not found locally for Loop-End Boost.' });
         return true;
@@ -931,7 +950,7 @@ async function handleOpusMiddlewareInner(
   if (pathname === '/api/opus/trash-clip' && method === 'POST') {
     try {
       const body = await readJsonBody(req);
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 200, { ok: true, skipped: true });
         return true;
@@ -965,7 +984,7 @@ async function handleOpusMiddlewareInner(
         sendJson(res, 402, { ok: false, quotaExceeded: true, error: exportGate.reason, plan: exportGate.plan });
         return true;
       }
-      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
+      const fp = resolveLocalMediaPath(String(body.filePath || body.videoUrl || body.videoPath || ''));
       if (!fp) {
         sendJson(res, 400, { ok: false, error: 'Source MP4 file not found locally for Delivery Kit packaging.' });
         return true;

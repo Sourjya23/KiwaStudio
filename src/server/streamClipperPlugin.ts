@@ -151,7 +151,7 @@ export function streamClipperPlugin(): Plugin {
 
           if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
             const formatAttempts = [
-              'bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
+              'bestvideo[height<=1080][ext=mp4]+bestaudio[language^=en][ext=m4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[format_note*=original][ext=m4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
               'best[height<=720][ext=mp4]/best[height<=720]/best',
             ];
 
@@ -319,18 +319,11 @@ export function streamClipperPlugin(): Plugin {
       });
     },
     configurePreviewServer(server) {
-      const opusRouterPromise = import('./opusApiRouter');
-      server.middlewares.use(async (req, res, next) => {
-        try {
-          const { handleOpusMiddleware } = await opusRouterPromise;
-          const handled = await handleOpusMiddleware(req, res);
-          if (!handled) next();
-        } catch (err) {
-          return sendJson(res, 500, {
-            error: err instanceof Error ? err.message : 'Opus preview router error',
-          });
-        }
-      });
+      // Mount the exact same /api/inspect-stream, /api/clip-stream, and Opus routes in preview mode
+      const pluginObj = streamClipperPlugin();
+      if (typeof pluginObj.configureServer === 'function') {
+        (pluginObj.configureServer as (s: unknown) => void)(server);
+      }
     },
   };
 }

@@ -757,10 +757,10 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            videoPath: serverVideoPath,
+            videoUrl: serverVideoPath,
             aspectMode: clip.aspectMode || '16:9',
             fitMode: clip.fitMode || 'contain',
-            captions: clip.captions.filter((c) => !String(c.id || '').startsWith('hook_')),
+            cues: clip.captions.filter((c) => !String(c.id || '').startsWith('hook_')),
             captionStyle: {
               ...clip.captionStyle,
               highlightColor: clip.captionStyle?.highlightColor || '#ff4f18',
@@ -885,10 +885,10 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            videoPath: serverVideoPath,
+            videoUrl: serverVideoPath,
             aspectMode: clip.aspectMode || '16:9',
             fitMode: clip.fitMode || 'contain',
-            captions: clip.captions.filter((c) => !String(c.id || '').startsWith('hook_')),
+            cues: clip.captions.filter((c) => !String(c.id || '').startsWith('hook_')),
             captionStyle: {
               ...clip.captionStyle,
               highlightColor: clip.captionStyle?.highlightColor || '#ff4f18',

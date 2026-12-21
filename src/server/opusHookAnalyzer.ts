@@ -93,23 +93,59 @@ export interface HookAnalysisReport {
 }
 
 const THRESHOLDS = {
-  cutScene: 0.35,
+  cutScene: 0.30,
   hookWindowSec: 3.0,
-  targetSeconds: 34.0,
+  targetSeconds: 33.5,
   targetBand: 8.0,
   audioOnsetSec: 0.25,
-  gapMinorSec: 0.65,
-  gapMajorSec: 1.4,
-  tailSilenceSec: 0.45,
-  lufsLow: -20.0,
-  lufsHigh: -9.0,
+  gapMinorSec: 0.35,
+  gapMajorSec: 0.80,
+  tailSilenceSec: 0.50,
+  lufsLow: -15.5,
+  lufsHigh: -12.5,
   truePeakMax: -1.0,
   blackMinSec: 0.12,
   freezeMinorSec: 1.8,
-  holdMinorSec: 5.5,
-  holdMajorSec: 9.0,
-  darkHookYavg: 36,
+  holdMinorSec: 5.0,
+  holdMajorSec: 8.0,
+  darkHookYavg: 45,
 };
+
+/**
+ * Checks whether audio silence gaps (>= 0.3s) align with inter-caption pauses (>= 0.15s).
+ * Flags TRANSCRIPT_MISALIGNED when < 60% of >= 3 audio gaps match caption gaps.
+ */
+export function checkTranscriptAlignment(
+  silences: Array<{ startSec: number; endSec: number }>,
+  cues: Array<{ startSec: number; endSec: number }>
+): { misaligned: boolean; totalGaps: number; matchedGaps: number } {
+  const audioGaps = silences.filter((s) => s.endSec - s.startSec >= 0.3);
+  if (audioGaps.length < 3 || cues.length < 2) {
+    return { misaligned: false, totalGaps: audioGaps.length, matchedGaps: audioGaps.length };
+  }
+  const cuePauses: Array<{ startSec: number; endSec: number }> = [];
+  for (let i = 1; i < cues.length; i++) {
+    const gap = cues[i].startSec - cues[i - 1].endSec;
+    if (gap >= 0.15) {
+      cuePauses.push({ startSec: cues[i - 1].endSec, endSec: cues[i].startSec });
+    }
+  }
+  let matched = 0;
+  for (const ag of audioGaps) {
+    const agLen = ag.endSec - ag.startSec;
+    const hit = cuePauses.some((cp) => {
+      const overlap = Math.min(ag.endSec, cp.endSec) - Math.max(ag.startSec, cp.startSec);
+      const cpLen = cp.endSec - cp.startSec;
+      return overlap >= 0.5 * Math.min(agLen, cpLen);
+    });
+    if (hit) matched++;
+  }
+  return {
+    misaligned: matched < 0.6 * audioGaps.length,
+    totalGaps: audioGaps.length,
+    matchedGaps: matched,
+  };
+}
 
 interface BlackInterval {
   start: number;
@@ -576,6 +612,18 @@ export async function analyzeClipHook(
   }
 
   // 5. Transcript & Readability
+  if (audio?.silences && transcript?.segments && transcript.segments.length >= 2) {
+    const align = checkTranscriptAlignment(audio.silences, transcript.segments);
+    if (align.misaligned) {
+      pushFlag(
+        'MAJOR',
+        'TRANSCRIPT_MISALIGNED',
+        'Captions appear out of sync with audio pauses',
+        `Only ${align.matchedGaps}/${align.totalGaps} audio silences matched caption gaps`,
+        'Re-transcribe or nudge caption timing in Clip Studio before exporting.'
+      );
+    }
+  }
   const spokenText = (opts?.scriptText || transcript?.fullText || '').trim();
   let langMetrics: ReadabilityMetrics | null = null;
   let speechRateWps: number | null = null;

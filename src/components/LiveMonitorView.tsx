@@ -1783,28 +1783,9 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
                 </div>
 
                 <div className="border-t border-[var(--line)] mt-1 pt-2 px-2 pb-1 flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-1.5 text-[12px]">
-                    {(
-                      [
-                        { id: 'under30', label: '<30s', max: 30 },
-                        { id: '30to60', label: '30–60s', max: 60 },
-                        { id: '60to120', label: '60–120s', max: 120 },
-                      ] as const
-                    ).map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => onUpdateConfig({ targetLengthBucket: b.id, maxClipDurationSec: b.max })}
-                        className={`px-2.5 py-1 rounded-full border text-[11.5px] font-medium cursor-pointer transition-colors ${
-                          config.targetLengthBucket === b.id
-                            ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
-                            : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--ink)]'
-                        }`}
-                      >
-                        {b.label}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="text-[11.5px] font-medium text-[var(--muted)]">
+                    Auto clip length (picks natural moments, no fixed limit)
+                  </span>
 
                   <button
                     type="submit"
@@ -2289,29 +2270,9 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
                   className="w-full border border-[var(--line)] rounded-lg bg-[var(--input)] text-[var(--ink)] px-3 py-2 text-xs font-medium"
                 />
               </div>
-
-              <div className="grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    { id: 'under30', label: 'Max 30s', max: 30 },
-                    { id: '30to60', label: 'Max 60s', max: 60 },
-                    { id: '60to120', label: 'Max 120s', max: 120 },
-                  ] as const
-                ).map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => onUpdateConfig({ targetLengthBucket: b.id, maxClipDurationSec: b.max })}
-                    className={`py-1.5 text-xs font-bold rounded-lg border cursor-pointer ${
-                      config.targetLengthBucket === b.id
-                        ? 'bg-[var(--yellow)] border-[#e2400e] text-[#141517]'
-                        : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--ink)] hover:bg-[var(--hover)]'
-                    }`}
-                  >
-                    {b.label}
-                  </button>
-                ))}
-              </div>
+              <p className="text-[11px] font-medium text-[var(--muted)]">
+                Auto clip length — cuts complete moments independently.
+              </p>
             </div>
 
             {/* Clean Primary Clip Actions */}

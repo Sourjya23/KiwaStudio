@@ -4,12 +4,16 @@ directories:
   output: release
 files:
   - dist/**/*
+  - "!dist/media/**/*"
+  - "!dist/wrangler.json"
+  - "!dist/.assetsignore"
   - electron/**/*
   - src/server/**/*
   - src/lib/**/*
   - package.json
 mac:
   category: public.app-category.video
+  artifactName: KiwaStudio-macOS.${ext}
   target:
     - dmg
     - zip

@@ -23,6 +23,7 @@ import type {
 } from '../types';
 import {
   FFMPEG,
+  FFPROBE,
   FINAL_AAC_AUDIO_FILTER,
   PYTHON3,
   VERTICAL_LUMA_SHARPEN_FILTER,
@@ -65,6 +66,8 @@ import { runHighRecallMomentFusion, snapBoundariesToWords, type FusionCandidate,
 import { cleanHookPhrase } from './hookCopyDrafter';
 import { buildColdOpenHookCues, buildDynamicCenterXExpr, pickSafeHookCardYPct, shiftWordCuesForColdOpen } from './opusReframe';
 import { runOptionalSemanticJudge } from './semanticJudge';
+import { extractVoiceBandValleys, type VoiceValley } from './voiceValleys';
+import { buildFallbackClipsFromTranscript } from './localFallbackSlicer';
 
 export interface DiscoveredMoment {
   id: string;
@@ -362,9 +365,13 @@ export async function discoverStreamMoments(params: {
   const heatmap = Array.isArray(meta?.heatmap) ? meta!.heatmap! : [];
   const chapters = Array.isArray(meta?.chapters) ? meta!.chapters! : [];
   let effectiveSegments: TimedSegment[] = transcript.segments;
+  const voiceValleys: VoiceValley[] = audioPrescan?.retainedAudioPath
+    ? await extractVoiceBandValleys(audioPrescan.retainedAudioPath).catch(() => [])
+    : [];
 
   let fusion = runHighRecallMomentFusion({
     sourceKey: params.url,
+    voiceValleys,
     durationSec: totalDur,
     targetDurationSec: targetDur,
     maxClips,
@@ -393,6 +400,7 @@ export async function discoverStreamMoments(params: {
             segments: effectiveSegments,
             chat: chatAnalysis,
             audio: audioPrescan,
+            voiceValleys,
             heatmap,
             chapters,
             viewerClips,
@@ -418,7 +426,7 @@ export async function discoverStreamMoments(params: {
           fusion.moments = fusion.moments.map((c, idx) => {
             const sliceSegs = txSlices[idx]?.segments ?? [];
             if (sliceSegs.length === 0) return c;
-            const snapped = snapBoundariesToWords(c.startSec, c.endSec, sliceSegs, minDur, maxDur, totalDur);
+            const snapped = snapBoundariesToWords(c.startSec, c.endSec, sliceSegs, minDur, maxDur, totalDur, voiceValleys);
             const text = sliceSegs.map((s) => s.text).join(' ').trim();
             return {
               ...c,
@@ -437,6 +445,19 @@ export async function discoverStreamMoments(params: {
     }
   } finally {
     audioPrescan?.cleanupRetainedAudio?.();
+  }
+
+  if (fusion.moments.length === 0 && effectiveSegments.length > 0) {
+    const recovered = buildFallbackClipsFromTranscript(effectiveSegments, {
+      sourceKey: params.url,
+      targetDurationSec: targetDur,
+      maxClips,
+      totalDurationSec: totalDur,
+    });
+    if (recovered.length > 0) {
+      fusion.moments = recovered;
+      warnings.push(`Recovered ${recovered.length} clips via deterministic speech-pause fallback slicer.`);
+    }
   }
 
   const hasTranscript = effectiveSegments.length > 0;
@@ -624,7 +645,7 @@ async function generateOverlayPngsWithPillow(params: {
   if (specs.length === 0) return [];
 
   const pyScript = `
-import json, os, sys
+import json, os, re, sys
 from PIL import Image, ImageDraw, ImageFont
 
 w, h = int(sys.argv[1]), int(sys.argv[2])
@@ -643,14 +664,77 @@ mono_candidates = [
     "/System/Library/Fonts/Monaco.ttf",
 ] + bold_candidates
 
-bold_path = next((p for p in bold_candidates if os.path.exists(p)), None)
-mono_path = next((p for p in mono_candidates if os.path.exists(p)), None)
+script_candidates = {
+    "cjk": [
+        "/System/Library/Fonts/STHeiti Medium.ttc",
+        "/System/Library/Fonts/Hiragino Sans GB.ttc",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ],
+    "hangul": [
+        "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ],
+    "devanagari": [
+        "/System/Library/Fonts/Kohinoor.ttc",
+        "/System/Library/Fonts/Supplemental/Devanagari Sangam MN.ttc",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ],
+    "bengali": [
+        "/System/Library/Fonts/KohinoorBangla.ttc",
+        "/System/Library/Fonts/Supplemental/Bangla Sangam MN.ttc",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ],
+    "arabic": [
+        "/System/Library/Fonts/GeezaPro.ttc",
+        "/System/Library/Fonts/ArialHB.ttc",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ],
+    "unicode": [
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+    ],
+}
 
-def load_font(sz, mono=False):
-    fp = mono_path if mono else bold_path
+def first_existing(cands):
+    return next((p for p in cands if os.path.exists(p)), None)
+
+bold_path = first_existing(bold_candidates)
+mono_path = first_existing(mono_candidates)
+script_paths = {k: first_existing(v) for k, v in script_candidates.items()}
+font_cache = {}
+
+def detect_script(s):
+    if re.search(r"[\u4e00-\u9fff\u3040-\u30ff\u3400-\u4dbf]", s):
+        return "cjk"
+    if re.search(r"[\uac00-\ud7af\u1100-\u11ff]", s):
+        return "hangul"
+    if re.search(r"[\u0900-\u097f]", s):
+        return "devanagari"
+    if re.search(r"[\u0980-\u09ff]", s):
+        return "bengali"
+    if re.search(r"[\u0600-\u06ff\u0750-\u077f]", s):
+        return "arabic"
+    if any(ord(ch) > 127 for ch in s):
+        return "unicode"
+    return "latin"
+
+def load_font(sz, mono=False, text=""):
+    script = detect_script(text)
+    if script != "latin" and script_paths.get(script):
+        fp = script_paths[script]
+    elif script != "latin" and script_paths.get("unicode"):
+        fp = script_paths["unicode"]
+    else:
+        fp = mono_path if mono else bold_path
+    key = (fp, sz)
+    if key in font_cache:
+        return font_cache[key]
     if fp:
         try:
-            return ImageFont.truetype(fp, sz)
+            f = ImageFont.truetype(fp, sz)
+            font_cache[key] = f
+            return f
         except Exception:
             pass
     return ImageFont.load_default()
@@ -662,12 +746,12 @@ for idx, sp in enumerate(specs):
     kmode = sp.get("karaokeMode", "word-pop")
     is_mono = "Mono" in sp.get("fontFamily", "")
     fsize = int(sp["fontSize"])
-    font = load_font(fsize, mono=is_mono)
     text = sp["text"].strip()
     if kmode == "hormozi-bounce" and not sp["isHook"]:
         text = text.upper()
     if not text:
         continue
+    font = load_font(fsize, mono=is_mono, text=text)
 
     hw_idx = sp.get("highlightWordIdx")
     if kmode == "typewriter-mono" and not sp["isHook"] and hw_idx is not None:
@@ -684,6 +768,17 @@ for idx, sp in enumerate(specs):
         if bbox[2] - bbox[0] > max_line_w and cur:
             lines.append(" ".join(cur))
             cur = [word]
+        elif bbox[2] - bbox[0] > max_line_w and not cur and len(word) > 1:
+            # Wrap long spaceless CJK/Unicode strings by character
+            chunk = ""
+            for ch in word:
+                if chunk and draw.textbbox((0, 0), chunk + ch, font=font)[2] > max_line_w:
+                    lines.append(chunk)
+                    chunk = ch
+                else:
+                    chunk += ch
+            if chunk:
+                cur = [chunk]
         else:
             cur.append(word)
     if cur:
@@ -720,7 +815,7 @@ for idx, sp in enumerate(specs):
             draw.text((x_cur, y_cur), ln, font=font, fill=sp["textColor"])
         elif hw_idx is not None:
             for tok in ln.split():
-                active_font = load_font(int(fsize * 1.12), mono=is_mono) if (kmode == "hormozi-bounce" and word_counter == int(hw_idx)) else font
+                active_font = load_font(int(fsize * 1.12), mono=is_mono, text=text) if (kmode == "hormozi-bounce" and word_counter == int(hw_idx)) else font
                 tbox = draw.textbbox((0, 0), tok + " ", font=active_font)
                 tw_tok = tbox[2] - tbox[0]
                 is_active = word_counter == int(hw_idx)
@@ -755,7 +850,7 @@ print(json.dumps(results))
         params.slug,
         JSON.stringify(specs),
       ],
-      { timeout: 25_000, maxBuffer: 4 * 1024 * 1024 }
+      { timeout: 60_000, maxBuffer: 4 * 1024 * 1024 }
     );
     return JSON.parse(stdout.trim()) as Array<{ pngPath: string; startSec: number; endSec: number; isHook?: boolean }>;
   } catch {
@@ -961,6 +1056,52 @@ export function buildVideoGradeFilter(videoFilter: VideoFilterConfig): string {
 /**
  * Renders formatted, filtered, caption-burned, loudnormed MP4 ready for Shorts / Reels / TikTok.
  */
+/**
+ * Verifies the rendered MP4 video stream actually spans the full audio/expected duration
+ * (catches truncated hardware-encoder outputs where audio continues after video freezes).
+ */
+async function verifyRenderedStreamExtent(
+  filePath: string
+): Promise<{ ok: boolean; videoSec: number; audioSec: number }> {
+  try {
+    const res = await execFileAsync(
+      FFPROBE,
+      [
+        '-v',
+        'error',
+        '-show_entries',
+        'stream=codec_type,duration',
+        '-of',
+        'default=noprint_wrappers=1',
+        filePath,
+      ],
+      { timeout: 8000 }
+    );
+    let videoSec = 0;
+    let audioSec = 0;
+    let curType = '';
+    for (const raw of (res.stdout || '').split(/\r?\n/)) {
+      const line = raw.trim();
+      if (line.startsWith('codec_type=')) {
+        curType = line.slice('codec_type='.length);
+      } else if (line.startsWith('duration=')) {
+        const val = Number(line.slice('duration='.length));
+        if (Number.isFinite(val)) {
+          if (curType === 'video') videoSec = val;
+          else if (curType === 'audio') audioSec = val;
+        }
+      }
+    }
+    if (videoSec <= 0.2) return { ok: false, videoSec, audioSec };
+    if (audioSec > 1.0 && videoSec + 0.9 < audioSec) {
+      return { ok: false, videoSec, audioSec };
+    }
+    return { ok: true, videoSec, audioSec };
+  } catch {
+    return { ok: true, videoSec: 0, audioSec: 0 };
+  }
+}
+
 export async function renderFormattedClip(params: {
   inputPath: string;
   slug: string;
@@ -1281,8 +1422,21 @@ export async function renderFormattedClip(params: {
         timeout: 120_000,
         maxBuffer: 6 * 1024 * 1024,
       });
+      if (hwEncoder.codec !== 'libx264') {
+        const extent = await verifyRenderedStreamExtent(outPath);
+        if (!extent.ok) {
+          throw new Error(
+            `Hardware encoder produced truncated video (${extent.videoSec.toFixed(2)}s vs ${extent.audioSec.toFixed(2)}s audio)`
+          );
+        }
+      }
     } catch (hwErr) {
       if (hwEncoder.codec === 'libx264') throw hwErr;
+      try {
+        if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
+      } catch {
+        // ignore
+      }
       await execFileAsync(
         FFMPEG,
         buildFfArgs(['-c:v', 'libx264', '-preset', 'fast', '-crf', '20']),

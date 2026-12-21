@@ -28,15 +28,88 @@ const PRESET_STREAMS = [
   { label: 'upload video', url: '' },
 ];
 
-const PLATFORM_MARQUEE = [
-  'YouTube Shorts',
-  'Instagram Reels',
-  'TikTok',
-  'Facebook Reels',
-  'Twitch',
-  'Kick',
-  'Premiere Pro',
-  'Final Cut',
+const PLATFORM_MARQUEE: Array<{ name: string; color: string; icon: React.ReactNode }> = [
+  {
+    name: 'YouTube Shorts',
+    color: 'group-hover:text-[#FF0033]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
+        <path d="M17.77 10.32c-.77-.32-1.2-.5-1.2-.5L18 9.06c1.84-.96 2.53-3.23 1.56-5.06s-3.24-2.53-5.07-1.56L6 6.94c-1.29.68-2.07 2.04-2 3.49.07 1.42.93 2.67 2.22 3.25.03.01 1.2.5 1.2.5L6 14.93c-1.83.97-2.53 3.24-1.56 5.07.97 1.83 3.24 2.53 5.07 1.56l8.5-4.5c1.29-.68 2.06-2.04 1.99-3.49-.07-1.42-.94-2.68-2.23-3.25zM10 14.65v-5.3L15 12l-5 2.65z" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Instagram Reels',
+    color: 'group-hover:text-[#E1306C]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current shrink-0" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <line x1="3" y1="8.5" x2="21" y2="8.5" />
+        <line x1="8.5" y1="3" x2="11.5" y2="8.5" />
+        <line x1="14.5" y1="3" x2="17.5" y2="8.5" />
+        <path d="M10.2 12.2l4.8 2.8-4.8 2.8v-5.6z" className="fill-current stroke-none" />
+      </svg>
+    ),
+  },
+  {
+    name: 'TikTok',
+    color: 'group-hover:text-[#25F4EE]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
+        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07z" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Facebook Reels',
+    color: 'group-hover:text-[#1877F2]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
+        <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Twitch',
+    color: 'group-hover:text-[#9146FF]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
+        <path d="M4.28 2L3 5.29V19h4.29v3h3l3-3h3.43L21 14.71V2H4.28zm15 11.86l-2.57 2.57h-4.28l-2.58 2.57v-2.57H6V3.71h13.28v10.15zM15.86 7.5h1.71v5.14h-1.71V7.5zm-4.72 0h1.72v5.14h-1.72V7.5z" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Kick',
+    color: 'group-hover:text-[#53FC18]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
+        <path d="M4 3h5v6h2V6h2V3h7v5h-3v2h-2v4h2v2h3v5h-7v-3h-2v-3H9v6H4V3z" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Premiere Pro',
+    color: 'group-hover:text-[#9999FF]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="4.5" className="fill-none stroke-current" strokeWidth="1.9" />
+        <text x="12" y="16" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="currentColor" fontFamily="system-ui, -apple-system, sans-serif">
+          Pr
+        </text>
+      </svg>
+    ),
+  },
+  {
+    name: 'Final Cut',
+    color: 'group-hover:text-[#FF9F0A]',
+    icon: (
+      <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="3" className="fill-none stroke-current" strokeWidth="1.9" />
+        <path d="M3 9h18M7.5 4l2.5 5M13.5 4l2.5 5" className="fill-none stroke-current" strokeWidth="1.9" strokeLinecap="round" />
+        <path d="M9.5 12.2l5.2 2.6-5.2 2.6v-5.2z" className="fill-current" />
+      </svg>
+    ),
+  },
 ];
 
 const SKIP_ITEMS = [
@@ -60,7 +133,7 @@ const STYLE_CARDS = [
   { id: 's3', cat: 'split', title: 'Facecam + Full Screen', sample: 'LIVE REACTION SPLIT', bg: 'bg-[#15181a]', videoUrl: '/media/xQc_1920x1080_60fps_subtitled (1).mp4' },
   { id: 's4', cat: 'focus', title: 'Smooth Solo Tracking', sample: 'CENTERED ON SPEAKER', bg: 'bg-[#18181b]', videoUrl: '/media/MrBeast_1920x1080_captioned.mp4' },
   { id: 's5', cat: 'pop', title: 'Cold-Open Teaser', sample: 'HOOK FIRST, STORY SECOND', bg: 'bg-[#1a1616]', videoUrl: '/media/Raj_Shamani_1920x1080_captioned.mp4' },
-  { id: 's6', cat: 'focus', title: 'Editorial Podcast Frame', sample: 'CLEAN STUDIO LOOK', bg: 'bg-[#161719]', videoUrl: '/media/Raj_Shamani_1920x1080_30fps_subtitled (1).mp4' },
+  { id: 's6', cat: 'focus', title: 'Multilingual Captions', sample: 'AUTO-LANGUAGE SYNC', bg: 'bg-[#161719]', videoUrl: '/media/IShowSpeed_1920x1080_captioned (1).mp4' },
 ];
 
 const CREATOR_QUOTES_TOP = [
@@ -460,10 +533,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
             <div className="lv-marquee-track gap-12 py-1">
               {[...PLATFORM_MARQUEE, ...PLATFORM_MARQUEE].map((p, idx) => (
                 <span
-                  key={`${p}-${idx}`}
-                  className="text-[15px] sm:text-[17px] font-medium tracking-tight text-[var(--lv-muted)] hover:text-[var(--lv-fg)] transition-colors whitespace-nowrap"
+                  key={`${p.name}-${idx}`}
+                  className="group inline-flex items-center gap-2.5 text-[15px] sm:text-[16.5px] font-medium tracking-tight text-[var(--lv-muted)] hover:text-[var(--lv-fg)] transition-colors whitespace-nowrap"
                 >
-                  {p}
+                  <span className={`inline-flex items-center transition-colors ${p.color}`}>{p.icon}</span>
+                  <span>{p.name}</span>
                 </span>
               ))}
             </div>

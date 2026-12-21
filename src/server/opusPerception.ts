@@ -7,6 +7,7 @@
  *  - Split/letterbox/pillarbox layout & subject ROI detector (layout + detect_faces)
  *  - Cross-correlation A/V sync offset checker (avsync)
  */
+import crypto from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -723,6 +724,154 @@ export async function measureAvSync(
     videoDurationMs: Math.round(meta.durationSec * 1000),
     estimatedOffsetMs: bestLag * 100,
     correlationPeak: Number((Number.isFinite(bestCorr) ? bestCorr : 0).toFixed(3)),
+  };
+}
+
+export const DEFAULT_VLM_MAX_SIZE = 960;
+
+export interface SourceFingerprint {
+  canonicalPath: string;
+  sizeBytes: number;
+  modifiedMs: number;
+  sha256: string;
+  changed: boolean;
+}
+
+/**
+ * Lazy SHA-256 source fingerprinting (`video-perception` pattern):
+ * checks sizeBytes + modifiedMs first and only hashes when file metadata differs.
+ */
+export function fingerprintSourceFile(
+  filePath: string,
+  previous?: Pick<SourceFingerprint, 'sizeBytes' | 'modifiedMs' | 'sha256'>
+): SourceFingerprint | null {
+  try {
+    const canonicalPath = fs.realpathSync(filePath);
+    const stat = fs.statSync(canonicalPath);
+    if (!stat.isFile()) return null;
+    if (
+      previous &&
+      previous.sizeBytes === stat.size &&
+      Math.abs(previous.modifiedMs - stat.mtimeMs) < 1
+    ) {
+      return {
+        canonicalPath,
+        sizeBytes: stat.size,
+        modifiedMs: stat.mtimeMs,
+        sha256: previous.sha256,
+        changed: false,
+      };
+    }
+    const hash = crypto.createHash('sha256');
+    const fd = fs.openSync(canonicalPath, 'r');
+    try {
+      const buf = Buffer.allocUnsafe(64 * 1024);
+      let bytesRead = 0;
+      while ((bytesRead = fs.readSync(fd, buf, 0, buf.length, null)) > 0) {
+        hash.update(buf.subarray(0, bytesRead));
+      }
+    } finally {
+      fs.closeSync(fd);
+    }
+    const sha256 = hash.digest('hex');
+    return {
+      canonicalPath,
+      sizeBytes: stat.size,
+      modifiedMs: stat.mtimeMs,
+      sha256,
+      changed: Boolean(previous && previous.sha256 !== sha256),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface DeduplicatedKeyframe {
+  framePath: string;
+  ptsSec: number;
+}
+
+export interface DeduplicatedSampleResult {
+  frames: DeduplicatedKeyframe[];
+  droppedDuplicates: number;
+  maxSize: number;
+}
+
+/**
+ * `video-perception` `sample --dedupe` pattern:
+ * inserts `mpdecimate` BEFORE scaling to `maxSize` (default 960px) so static/repeated
+ * frames are dropped at source resolution, cutting VLM token cost without losing text legibility.
+ */
+export async function extractDeduplicatedKeyframes(
+  videoPath: string,
+  opts?: {
+    startSec?: number;
+    endSec?: number;
+    fps?: number;
+    maxFrames?: number;
+    maxSize?: number;
+    dedupe?: boolean;
+    outDir?: string;
+  }
+): Promise<DeduplicatedSampleResult> {
+  const fps = Math.max(0.1, Math.min(4, opts?.fps ?? 0.5));
+  const maxFrames = Math.max(1, Math.min(240, opts?.maxFrames ?? 24));
+  const maxSize = Math.max(128, Math.min(1920, opts?.maxSize ?? DEFAULT_VLM_MAX_SIZE));
+  const dedupe = opts?.dedupe !== false;
+  const outDir = opts?.outDir || path.join(getWorkDir('keyframes'), `kf_dedupe_${Date.now().toString(36)}`);
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const startSec = Math.max(0, opts?.startSec ?? 0);
+  const endClause = opts?.endSec && opts.endSec > startSec ? `:end=${opts.endSec.toFixed(3)}` : '';
+  const dedupeFilter = dedupe ? 'showinfo@all,mpdecimate,' : 'showinfo@all,';
+  const vf = `setpts=PTS-STARTPTS,trim=start=${startSec.toFixed(3)}${endClause},select='isnan(prev_selected_t)+gte(t-prev_selected_t\\,${(1 / fps).toFixed(4)})',${dedupeFilter}scale='min(${maxSize}\\,iw)':'min(${maxSize}\\,ih)':force_original_aspect_ratio=decrease,showinfo@kept`;
+
+  const outPattern = path.join(outDir, 'frame_%04d.jpg');
+  const res = await execFileAsync(
+    FFMPEG,
+    [
+      '-y',
+      '-v',
+      'info',
+      '-i',
+      videoPath,
+      '-an',
+      '-sn',
+      '-dn',
+      '-fps_mode',
+      'passthrough',
+      '-vf',
+      vf,
+      '-frames:v',
+      String(maxFrames),
+      '-q:v',
+      '3',
+      outPattern,
+    ],
+    { timeout: 60_000, maxBuffer: 6 * 1024 * 1024 }
+  ).catch(() => ({ stdout: '', stderr: '' }));
+
+  const stderr = res.stderr || '';
+  const allCount = (stderr.match(/\[Parsed_showinfo_.*@all\]/g) || []).length;
+  const keptPts: number[] = [];
+  for (const m of stderr.matchAll(/\[Parsed_showinfo_.*@kept\].*?pts_time:([0-9.]+)/g)) {
+    const val = Number(m[1]);
+    if (Number.isFinite(val)) keptPts.push(Number((startSec + val).toFixed(3)));
+  }
+
+  const files = fs
+    .readdirSync(outDir)
+    .filter((f) => /^frame_\d+\.jpg$/.test(f))
+    .sort();
+  const frames: DeduplicatedKeyframe[] = files.map((file, i) => ({
+    framePath: path.join(outDir, file),
+    ptsSec: keptPts[i] ?? Number((startSec + i / fps).toFixed(3)),
+  }));
+
+  return {
+    frames,
+    droppedDuplicates: Math.max(0, allCount - frames.length),
+    maxSize,
   };
 }
 
