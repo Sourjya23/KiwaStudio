@@ -391,6 +391,9 @@ async function handleOpusMiddlewareInner(
       const videoPath = resolveLocalMediaPath(String(body.filePath || body.videoUrl || ''));
       const result = await synthesizeNarrativePostCaption({
         clipTitle: body.title ? String(body.title) : undefined,
+        chapterTitle: body.chapterTitle ? String(body.chapterTitle) : undefined,
+        chapterRangeLabel: body.chapterRangeLabel ? String(body.chapterRangeLabel) : undefined,
+        durationSec: typeof body.durationSec === 'number' ? body.durationSec : undefined,
         streamerName: body.streamerName ? String(body.streamerName) : undefined,
         videoPath,
         captions: Array.isArray(body.captions) ? (body.captions as WordCue[]) : [],
@@ -416,6 +419,8 @@ async function handleOpusMiddlewareInner(
       const out = await prepareContextHookAndCaptions({
         clipId: body.clipId ? String(body.clipId) : undefined,
         title: body.title ? String(body.title) : undefined,
+        chapterTitle: body.chapterTitle ? String(body.chapterTitle) : undefined,
+        chapterRangeLabel: body.chapterRangeLabel ? String(body.chapterRangeLabel) : undefined,
         videoPath,
         streamUrl: body.streamUrl ? String(body.streamUrl) : undefined,
         startSec: typeof body.startSec === 'number' ? body.startSec : undefined,

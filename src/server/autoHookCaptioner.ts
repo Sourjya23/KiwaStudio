@@ -27,6 +27,8 @@ import { extractTranscriptFromLocalVideo, extractTranscriptFromUrl } from './opu
 export interface AutoHookCaptionInput {
   clipId?: string;
   title?: string;
+  chapterTitle?: string;
+  chapterRangeLabel?: string;
   videoPath?: string | null;
   streamUrl?: string;
   startSec?: number;
@@ -38,6 +40,7 @@ export interface AutoHookCaptionInput {
   language?: CaptionLanguage;
   scriptMode?: CaptionScriptMode;
   audioOnsetSec?: number | null;
+  skipPostCaption?: boolean;
 }
 
 export interface AutoHookCaptionOutput {
@@ -204,19 +207,25 @@ export async function prepareContextHookAndCaptions(
   if (spokenCues.length > 0 && isPlaceholderOrSparseCues(incoming)) wasEnriched = true;
 
   const recommendedKaraokeMode = pickTrendyKaraokeMode(contextSeed, input.viralScore99);
-  const narrativePostCaption = await synthesizeNarrativePostCaption({
-    clipTitle: input.title,
-    videoPath: input.videoPath,
-    captions: spokenCues,
-    transcriptText: fullSpokenText,
-    enableLlm: true,
-  }).catch(() => undefined);
+  const narrativePostCaption = input.skipPostCaption
+    ? undefined
+    : await synthesizeNarrativePostCaption({
+        clipTitle: input.title,
+        chapterTitle: input.chapterTitle,
+        chapterRangeLabel: input.chapterRangeLabel,
+        durationSec: actualDur,
+        videoPath: input.videoPath,
+        captions: spokenCues,
+        transcriptText: fullSpokenText,
+        enableLlm: true,
+      }).catch(() => undefined);
 
-  const rawTitleLead =
-    narrativePostCaption?.headlineCaption ||
-    cleanHookPhrase(fullSpokenText || hookBannerText, 7, input.title || hookBannerText) ||
-    input.title ||
-    hookBannerText;
+  const rawTitleLead = input.skipPostCaption
+    ? input.title || hookBannerText
+    : narrativePostCaption?.headlineCaption ||
+      cleanHookPhrase(fullSpokenText || hookBannerText, 7, input.title || hookBannerText) ||
+      input.title ||
+      hookBannerText;
   const suggestedTitle =
     rawTitleLead.length > 6
       ? rawTitleLead.charAt(0).toUpperCase() + rawTitleLead.slice(1)
@@ -224,7 +233,7 @@ export async function prepareContextHookAndCaptions(
 
   return {
     captions: finalCues,
-    hookBannerText,
+    hookBannerText: narrativePostCaption?.headlineCaption || hookBannerText,
     suggestedTitle,
     narrativePostCaption,
     recommendedKaraokeMode,

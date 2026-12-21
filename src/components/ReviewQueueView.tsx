@@ -137,6 +137,43 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
     }
   };
 
+  const [coverLoadingId, setCoverLoadingId] = useState<string | null>(null);
+  const runQuickShortsCover = async (c: ClipRecord) => {
+    setCoverLoadingId(c.id);
+    try {
+      const preferredHeadline = narrativeByClip[c.id]?.headlineCaption || c.title;
+      const resp = await fetch('/api/opus/generate-cover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clipId: c.id,
+          videoUrl: c.videoUrl,
+          headline: preferredHeadline,
+          captions: c.captions,
+          streamerName: c.streamerName,
+          style: 'bold-impact',
+          aspect: '9:16',
+          durationSec: c.durationSec,
+        }),
+      });
+      const json = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        coverUrl?: string;
+        error?: string;
+      };
+      if (resp.ok && json.ok && json.coverUrl) {
+        onUpdateClip?.(c.id, { thumbnailUrl: `${json.coverUrl}?t=${Date.now()}` });
+        onNotify('Shorts Cover ready! Close this popup to check it on the clip card.');
+      } else {
+        onNotify(json.error || 'Could not generate Shorts Cover right now.');
+      }
+    } catch {
+      onNotify('Could not generate Shorts Cover right now.');
+    } finally {
+      setCoverLoadingId(null);
+    }
+  };
+
   const isClipHookAndCaptioned = (c: ClipRecord): boolean => {
     const caps = c.captions || [];
     const spokenCount = caps.filter(
@@ -1265,6 +1302,22 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                   )}
                   <span>
                     {narrativeLoadingId === watchModalClip.id ? 'Listening…' : 'Story Caption'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runQuickShortsCover(watchModalClip)}
+                  disabled={coverLoadingId === watchModalClip.id}
+                  className="kiwa-btn kiwa-btn-white px-3 py-1.5 font-bold text-xs"
+                  title="Generate a 9:16 AutoClip-style Shorts Cover for this clip"
+                >
+                  {coverLoadingId === watchModalClip.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-[#ffd54c]" />
+                  )}
+                  <span>
+                    {coverLoadingId === watchModalClip.id ? 'Creating…' : 'Shorts Cover'}
                   </span>
                 </button>
                 <HookCheckModalButton clip={watchModalClip} onNotify={onNotify} />

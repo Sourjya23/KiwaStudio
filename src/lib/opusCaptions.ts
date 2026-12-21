@@ -409,8 +409,9 @@ export function calibrateCuesToAudioOnset(
   if (!cues.length || firstSpeechSec === null || !Number.isFinite(firstSpeechSec)) return cues;
   const firstCueStart = cues[0].startSec;
   const delta = firstSpeechSec - firstCueStart;
-  // Only shift when drift is measurable (>0.18s) and reasonable (<4s)
-  if (Math.abs(delta) < 0.18 || Math.abs(delta) > 4.0) return cues;
+  // Never pull cues earlier based on generic audio onset (mic bumps/noise make subtitles appear early!).
+  // Only delay cues forward when speech clearly starts after the first subtitle timestamp.
+  if (delta <= 0.25 || delta > 4.0) return cues;
   return cues
     .map((c) => {
       const startSec = Math.max(0, Number((c.startSec + delta).toFixed(2)));

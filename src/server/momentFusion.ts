@@ -41,6 +41,9 @@ export interface SelectionAudit {
   reason: string;
   absorbedColdOpen?: boolean;
   trimmedTailReason?: TailTrimReason;
+  chapterTitle?: string;
+  chapterStartSec?: number;
+  chapterEndSec?: number;
 }
 
 export type SignalSource = 'chat' | 'audio' | 'transcript' | 'heatmap' | 'motion' | 'chapter' | 'viewer-clip';
@@ -98,6 +101,9 @@ export interface FusionCandidate {
   entertainmentProfile?: EntertainmentProfile;
   absorbedColdOpen?: boolean;
   trimmedTailReason?: TailTrimReason;
+  chapterTitle?: string;
+  chapterStartSec?: number;
+  chapterEndSec?: number;
 }
 
 export interface FusionPipelineInput {
@@ -993,6 +999,24 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
       reasonTags.push(`Topic: ${entGate.profile}`);
     }
 
+    // Match the best overlapping YouTube/podcast timestamp chapter so captioning knows the exact topic
+    let matchedChapter: ChapterInput | undefined;
+    let bestChapterOverlap = 0;
+    if (input.chapters && input.chapters.length > 0) {
+      for (const ch of input.chapters) {
+        if (!ch.title || !ch.title.trim()) continue;
+        const overlap = Math.max(0, Math.min(snapped.endSec, ch.end_time) - Math.max(snapped.startSec, ch.start_time));
+        if (overlap > bestChapterOverlap) {
+          bestChapterOverlap = overlap;
+          matchedChapter = ch;
+        }
+      }
+    }
+    const chapterTitle = matchedChapter?.title?.trim() || cl.titleHint?.trim() || undefined;
+    if (chapterTitle && !reasonTags.some((t) => t.startsWith('Chapter:'))) {
+      reasonTags.push(`Chapter: ${chapterTitle.slice(0, 40)}`);
+    }
+
     return {
       id: `mom_${stableHash(`${input.sourceKey}:${snapped.startSec}`).toString(36)}`,
       startSec: snapped.startSec,
@@ -1013,6 +1037,9 @@ export function runHighRecallMomentFusion(input: FusionPipelineInput): FusionPip
       tier,
       coldOpenHookSec,
       hookSentence,
+      chapterTitle,
+      chapterStartSec: matchedChapter?.start_time,
+      chapterEndSec: matchedChapter?.end_time,
       whyViral,
       reasonTags,
       dominantChatReaction,

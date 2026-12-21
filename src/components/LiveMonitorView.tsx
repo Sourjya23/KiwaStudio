@@ -696,8 +696,8 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
         const sPlatform = streamer?.platform || 'youtube';
         const streamerName = streamer?.name || localFileName || 'Live Streamer';
         const clipCapSec = Math.max(
-          12,
-          Math.min(90, targetDurationOverrideSec ?? config.maxClipDurationSec ?? 32)
+          10,
+          targetDurationOverrideSec ?? config.maxClipDurationSec ?? 60
         );
         const effectiveTotalSec = knownTotalSecOverride ?? scannerTotalSec;
 
@@ -893,7 +893,7 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
     setIsScannerRunning(true);
     setScannerCurrentStatus('Analyzing real stream moments & extracting top MP4 clip…');
     onNotify(
-      `Clipping Engine Armed! Scanning stream (max ${engineConfigDuration}s) and cutting your first real clip.`
+      'Clipping Engine Armed! Scanning stream with unconstrained auto length and cutting your first real clip.'
     );
 
     let discoveredTotalSec = scannerTotalSec;
@@ -1958,51 +1958,6 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
         </form>
       </div>
 
-      {/* End-to-End Verification Success Banner (Flow Step 6) */}
-      {lastVerifiedClip && (
-        <div className="kiwa-panel bg-[var(--green)] p-3.5 border-2 border-[var(--ink)] flex flex-wrap items-center justify-between gap-3 shadow-[3px_3px_0_#0f0f14]">
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 border-2 border-[var(--ink)] bg-white flex items-center justify-center shrink-0 shadow-[1px_1px_0_#0f0f14]">
-              <CheckCircle2 className="w-5 h-5 text-[var(--ink)]" />
-            </span>
-            <div>
-              <p className="font-arcade font-extrabold text-sm text-[var(--ink)]">
-                Clipping Engine Verified End-to-End!
-              </p>
-              <p className="font-mono-tabular text-xs text-[var(--ink)]/85">
-                Generated: <strong>{lastVerifiedClip.title}</strong> · Virality {lastVerifiedClip.score}/99 · Capped at {lastVerifiedClip.duration}s
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {onNavigateView && (
-              <button
-                type="button"
-                onClick={() => onNavigateView('queue')}
-                className="kiwa-btn kiwa-btn-ink px-3 py-1.5 text-xs font-extrabold"
-              >
-                <span>Review Clips Separated by Duration</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onOpenClipInStudio(lastVerifiedClip.id)}
-              className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-xs font-extrabold"
-            >
-              <span>Edit &amp; Export</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setLastVerifiedClip(null)}
-              className="text-xs px-2 py-1 font-bold hover:underline cursor-pointer"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Compact Caption Source Strip */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <label
@@ -2408,22 +2363,6 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
         </section>
       )}
 
-      {/* Discovered Moments Timeline (shown only once moments exist) */}
-      {discoveryResult &&
-        (discoveryResult.moments.length > 0 || (discoveryResult.reviewMoments?.length ?? 0) > 0) && (
-          <MultiSignalTimeline
-            discovery={discoveryResult}
-            isScanning={isDiscoveringTimeline}
-            currentScanPosSec={scannerPositionSec}
-            onSeekTimeline={(sec) => {
-              setScannerPositionSec(sec);
-              remoteSeekStream(iframeRef.current, videoElRef.current, sec);
-            }}
-            onScanNow={handleScanFullVodTimeline}
-            onCutMoment={handleCutAdjustedMoment}
-          />
-        )}
-
       {/* Configure Clipping Engine Modal (Flow Steps 4, 5, 6) */}
       {showEngineConfigModal && (
         <div
@@ -2456,48 +2395,13 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
             </div>
 
             <div className="space-y-4">
-              <div>
-                <label className="block font-mono-tabular text-xs font-extrabold uppercase mb-2">
-                  Select Maximum Duration for Live Clips
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {[
-                    { sec: 15, label: '15s', tag: 'TikTok Bite' },
-                    { sec: 30, label: '30s', tag: 'Shorts/Reels' },
-                    { sec: 60, label: '60s', tag: 'Standard' },
-                    { sec: 120, label: '120s', tag: 'Highlight' },
-                  ].map((p) => (
-                    <button
-                      key={p.sec}
-                      type="button"
-                      onClick={() => setEngineConfigDuration(p.sec)}
-                      className={`p-2.5 text-center border-2 border-[var(--ink)] cursor-pointer transition-all ${
-                        engineConfigDuration === p.sec
-                          ? 'bg-[var(--yellow)] shadow-[3px_3px_0_#0f0f14] scale-102 font-black'
-                          : 'bg-[var(--paper)] hover:bg-white font-bold'
-                      }`}
-                    >
-                      <span className="font-display text-lg block">{p.label}</span>
-                      <span className="font-mono-tabular text-[10px] text-[var(--muted)] block">
-                        {p.tag}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="font-mono-tabular text-xs font-bold text-[var(--muted)]">Custom:</span>
-                  <input
-                    type="range"
-                    min={10}
-                    max={120}
-                    value={engineConfigDuration}
-                    onChange={(e) => setEngineConfigDuration(Number(e.target.value))}
-                    className="flex-1 accent-[#0f0f14]"
-                  />
-                  <span className="font-mono-tabular text-xs font-extrabold w-12 text-right">
-                    {engineConfigDuration}s
-                  </span>
-                </div>
+              <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3.5 py-3">
+                <p className="text-xs font-bold text-[var(--ink)]">
+                  Unconstrained Auto Clip Length
+                </p>
+                <p className="text-[11px] text-[var(--muted)] mt-1">
+                  Clips are sized automatically from the topic, timestamp/chapter context, and complete thought (10s to 2m+ with no fixed duration cap).
+                </p>
               </div>
 
               <div className="border-t-2 border-[var(--line)] pt-3">

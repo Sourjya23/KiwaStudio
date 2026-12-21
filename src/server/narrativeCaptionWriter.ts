@@ -29,6 +29,7 @@ export interface NarrativeCaptionResult {
   entitiesDetected: string[];
   hashtags: string[];
   heardTranscript: string;
+  chapterContext?: string;
   source: 'gemini' | 'ollama' | 'narrative-nlp';
 }
 
@@ -176,14 +177,16 @@ function extractEntitiesFromText(text: string): {
 function buildDeterministicNarrativeHeadline(params: {
   fullText: string;
   clipTitle?: string;
+  chapterTitle?: string;
   streamerName?: string;
   tone: NarrativeTone;
   entities: { personOrActor: string | null; teamOrOrg: string | null; allEntities: string[] };
 }): { headlineCaption: string; hashtags: string[] } {
-  const { fullText, clipTitle, streamerName, tone, entities } = params;
+  const { fullText, clipTitle, chapterTitle, streamerName, tone, entities } = params;
   const lower = fullText.toLowerCase();
   const actor = entities.personOrActor || streamerName || 'He';
   const team = entities.teamOrOrg;
+  const cleanChapter = (chapterTitle || '').replace(/^\d{1,2}:\d{2}(?::\d{2})?\s*[-–|]?\s*/, '').trim();
 
   // Sports / Clutch Buzzer-Beater Narrative Synthesis
   if (
@@ -245,19 +248,35 @@ function buildDeterministicNarrativeHeadline(params: {
     };
   }
 
-  // Insight / Conversation synthesis: pick highest-meaning complete sentence
+  // Insight / Conversation synthesis: weave timestamp/chapter topic with full-clip hook (avoid blind copy-paste)
   const sentences = fullText
     .split(/[.!?]+/)
     .map((s) => s.trim())
     .filter((s) => s.length >= 16);
   const scored = sentences.map((s) => {
     let sc = 0;
-    if (/\b(you|people|never|always|learn|understand|secret|why|how|change|build|win)\b/i.test(s)) sc += 2;
+    if (/\b(you|people|never|always|learn|understand|secret|why|how|change|build|win|mistake|truth|future|billion|million)\b/i.test(s)) sc += 2.5;
+    if (/\?/.test(s) || /\d/.test(s)) sc += 1.5;
     if (s.length >= 24 && s.length <= 68) sc += 2;
-    if (/^(and|so|but|because|then)\b/i.test(s)) sc -= 1.5;
+    if (/^(and|so|but|because|then|well|yeah)\b/i.test(s)) sc -= 2;
     return { s, sc };
   });
   scored.sort((a, b) => b.sc - a.sc);
+
+  if (cleanChapter) {
+    const chClean = cleanChapter.replace(/[.!?]+$/, '').trim();
+    const isStrongQuote = (scored[0]?.sc ?? 0) >= 4.5 && (scored[0]?.s.length ?? 999) <= 62;
+    const headline = isStrongQuote
+      ? `${chClean}: "${scored[0].s}"`
+      : /how|why|what|secret|truth|future/i.test(chClean)
+        ? `${actor} on ${chClean}`
+        : `Why ${actor}'s take on ${chClean} changes everything`;
+    return {
+      headlineCaption: headline,
+      hashtags: ['#Insights', '#PodcastClips', '#Storytime', '#Shorts'],
+    };
+  }
+
   const best = scored[0]?.s || clipTitle || `${actor} breaks down the key moment`;
 
   return {
@@ -269,24 +288,34 @@ function buildDeterministicNarrativeHeadline(params: {
 async function tryLlmNarrativeSynthesis(params: {
   transcript: string;
   clipTitle?: string;
+  chapterTitle?: string;
+  chapterRangeLabel?: string;
+  durationSec?: number;
   streamerName?: string;
   toneLabel: string;
   toneCues: string[];
 }): Promise<{ headlineCaption?: string; socialCaption?: string; hashtags?: string[]; source: 'gemini' | 'ollama' } | null> {
-  const prompt = `You just listened to a video clip end-to-end. Read the full conversation transcript AND acoustic mood cues, then write ONE crisp, active-voice narrative headline caption + short post caption.
+  const chapterLine = params.chapterTitle
+    ? `- Timestamp / Chapter Topic${params.chapterRangeLabel ? ` (${params.chapterRangeLabel})` : ''}: ${params.chapterTitle}\n`
+    : '';
+  const durLine = params.durationSec ? `- Full Clip Length: ${Math.round(params.durationSec)}s (analyze ALL of it, NOT just the first 3 seconds!)\n` : '';
+  const prompt = `You just listened to a FULL video clip end-to-end. Read the entire conversation transcript, the stream timestamp/chapter topic (if given), AND the acoustic mood cues.
 
-STYLE GOAL (follow this exact punchy broadcast energy, never generic AI clickbait or cut-off sentence fragments):
-- If the clip is about a player named G hitting a 4th-quarter buzzer-beater as the crowd erupts for Utah in the NBA Finals -> "G hits the Dagger to win it all for UTAH"
-- Active present tense, 6-13 words, captures WHO did WHAT + WHY it matters / emotional payoff.
+RULES:
+1. Do NOT just copy-paste the first 3-second opening sentence or generic draft title.
+2. Analyze the FULL clip from start to finish (whether 32s, 53s, 98s, or 124s+) and understand what the speaker is actually arguing, revealing, or reacting to.
+3. Write a curiosity-driven social caption/headline that makes viewers STOP scrolling and click to watch. Only quote a line verbatim if it genuinely sparks curiosity.
+4. Active present tense, 6-14 words, captures WHO did WHAT + WHY it matters / emotional payoff.
+   - Example: a player named G hitting a 4th-quarter buzzer-beater for Utah -> "G hits the Dagger to win it all for UTAH"
 
 Clip Metadata:
 - Streamer/Speaker: ${params.streamerName || 'Unknown'}
-- Draft Title: ${params.clipTitle || 'Highlight'}
+${chapterLine}${durLine}- Draft Title: ${params.clipTitle || 'Highlight'}
 - Detected Audio & Mood Tone: ${params.toneLabel} (${params.toneCues.join(', ')})
-- Full Spoken Conversation: "${params.transcript.slice(0, 1800)}"
+- Full Spoken Conversation (entire clip): "${params.transcript.slice(0, 6000)}"
 
 Return ONLY valid JSON:
-{"headlineCaption":"...","socialCaption":"1-2 line engaging post caption matching the clip tone","hashtags":["#tag1","#tag2","#tag3","#tag4"]}`;
+{"headlineCaption":"...","socialCaption":"1-2 line curiosity-driven post caption matching the clip tone and chapter topic","hashtags":["#tag1","#tag2","#tag3","#tag4"]}`;
 
   // 1) Optional Gemini API
   const geminiKey = process.env.GEMINI_API_KEY;
@@ -359,6 +388,9 @@ Return ONLY valid JSON:
 
 export async function synthesizeNarrativePostCaption(params: {
   clipTitle?: string;
+  chapterTitle?: string;
+  chapterRangeLabel?: string;
+  durationSec?: number;
   streamerName?: string;
   videoPath?: string | null;
   captions?: WordCue[];
@@ -385,15 +417,18 @@ export async function synthesizeNarrativePostCaption(params: {
     }
   }
 
-  const effectiveContext = [fullText, params.clipTitle].filter(Boolean).join('. ').trim();
+  const effectiveContext = [params.chapterTitle, fullText, params.clipTitle].filter(Boolean).join('. ').trim();
   const acoustics = await analyzeClipAcousticEmotion(params.videoPath);
   const { tone, toneLabel } = detectNarrativeTone(effectiveContext, acoustics.surgeDeltaDb, acoustics.pitchPeakHz);
   const entities = extractEntitiesFromText(effectiveContext);
 
   if (params.enableLlm !== false && effectiveContext.length >= 16) {
     const llmOut = await tryLlmNarrativeSynthesis({
-      transcript: effectiveContext,
+      transcript: fullText || effectiveContext,
       clipTitle: params.clipTitle,
+      chapterTitle: params.chapterTitle,
+      chapterRangeLabel: params.chapterRangeLabel,
+      durationSec: params.durationSec,
       streamerName: params.streamerName,
       toneLabel,
       toneCues: acoustics.toneCues,
@@ -409,14 +444,16 @@ export async function synthesizeNarrativePostCaption(params: {
         entitiesDetected: entities.allEntities,
         hashtags: tags,
         heardTranscript: fullText || params.clipTitle || '',
+        chapterContext: params.chapterTitle,
         source: llmOut.source,
       };
     }
   }
 
   const fallback = buildDeterministicNarrativeHeadline({
-    fullText: effectiveContext,
+    fullText: fullText || effectiveContext,
     clipTitle: params.clipTitle,
+    chapterTitle: params.chapterTitle,
     streamerName: params.streamerName,
     tone,
     entities,
@@ -435,6 +472,7 @@ export async function synthesizeNarrativePostCaption(params: {
     entitiesDetected: entities.allEntities,
     hashtags: fallback.hashtags,
     heardTranscript: fullText || params.clipTitle || '',
+    chapterContext: params.chapterTitle,
     source: 'narrative-nlp',
   };
 }

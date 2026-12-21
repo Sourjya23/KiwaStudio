@@ -117,7 +117,7 @@ export function streamClipperPlugin(): Plugin {
           const body = await readJsonBody(req);
           const rawUrl = typeof body.url === 'string' ? body.url.trim() : '';
           const startSec = Math.max(0, Number(body.startSec ?? body.timestampSec ?? 0) || 0);
-          const durationSec = Math.max(8, Math.min(120, Number(body.durationSec) || 24));
+          const durationSec = Math.max(10, Math.min(600, Number(body.durationSec) || 60));
           const streamerName = typeof body.streamerName === 'string' ? body.streamerName : 'Streamer';
           const title = typeof body.title === 'string' ? body.title : `${streamerName} Moment`;
 
@@ -151,8 +151,9 @@ export function streamClipperPlugin(): Plugin {
 
           if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
             const formatAttempts = [
-              'bestvideo[height<=1080][ext=mp4]+bestaudio[language^=en][ext=m4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[format_note*=original][ext=m4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
-              'best[height<=720][ext=mp4]/best[height<=720]/best',
+              'bestvideo[height<=1080][vcodec^=avc1][protocol^=https]+bestaudio[language^=en][ext=m4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[language^=en][ext=m4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[format_note*=original][ext=m4a]/bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio',
+              'bestvideo[height<=720][ext=mp4]+bestaudio[language^=en][ext=m4a]/bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best',
+              'bv*+ba/b',
             ];
 
             for (const fmt of formatAttempts) {
@@ -236,6 +237,8 @@ export function streamClipperPlugin(): Plugin {
             const enriched = await prepareContextHookAndCaptions({
               clipId,
               title,
+              chapterTitle: typeof body.chapterTitle === 'string' ? body.chapterTitle : undefined,
+              chapterRangeLabel: typeof body.chapterRangeLabel === 'string' ? body.chapterRangeLabel : undefined,
               videoPath: mp4Path,
               streamUrl: rawUrl,
               startSec,
@@ -247,6 +250,7 @@ export function streamClipperPlugin(): Plugin {
               language: (body.language as import('../types').CaptionLanguage) || 'auto',
               scriptMode: (body.scriptMode as import('../types').CaptionScriptMode) || 'native',
               audioOnsetSec: audio?.firstAudioOnsetSec ?? null,
+              skipPostCaption: true,
             });
             const captions = enriched.captions;
             const captionSourceUsed = enriched.captionSourceUsed;
