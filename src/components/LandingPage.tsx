@@ -15,6 +15,12 @@ import {
 import type { WorkspaceView } from '../types';
 import { FooterDotWordmarkCanvas, HeroHalftoneCanvas } from './HalftoneCanvas';
 import { KiwaLogoMark } from './KiwaIcons';
+import { ShowcaseSection } from './ShowcaseSection';
+import { HeroCoverStack } from './HeroCoverStack';
+import { BeforeAfterSlider } from './BeforeAfterSlider';
+import { CaptionStylePreviewer } from './CaptionStylePreviewer';
+import { InteractiveWorkflowDeck } from './InteractiveWorkflowDeck';
+import { MultilingualDemo } from './MultilingualDemo';
 import '../styles/landing.css';
 
 interface LandingPageProps {
@@ -284,6 +290,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeStyleFilter, setActiveStyleFilter] = useState<(typeof STYLE_FILTERS)[number]['id']>('all');
+  const [showStickyCta, setShowStickyCta] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowStickyCta(window.scrollY > 560);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [previewStyleCard, setPreviewStyleCard] = useState<(typeof STYLE_CARDS)[number] | null>(null);
   const isLocalhost =
     typeof window !== 'undefined' &&
@@ -371,6 +384,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
           >
             {[
               ['#process', 'How it works'],
+              ['#showcase', 'Showcase'],
               ['#styles', 'Styles'],
               ['#pricing', 'Pricing'],
               ['#faq', 'FAQ'],
@@ -435,6 +449,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
         <div className="fixed inset-x-4 top-20 z-50 rounded-2xl border border-[var(--lv-border)] bg-[var(--lv-card)] p-4 space-y-2 shadow-2xl lg:hidden">
           {[
             ['#process', 'How it works'],
+            ['#showcase', 'Showcase'],
             ['#styles', 'Styles'],
             ['#pricing', 'Pricing'],
             ['#faq', 'FAQ'],
@@ -472,56 +487,75 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
       )}
 
       {/* =====================================================================
-          2. HERO SECTION (Interactive Ordered-Dither Halftone Canvas + Bare URL Dock)
+          2. HERO SECTION (Interactive Halftone Canvas + Cover Fan Stack)
       ===================================================================== */}
-      <section ref={heroRef} className="relative isolate pt-36 sm:pt-44 pb-20 px-4 sm:px-6 overflow-hidden">
+      <section ref={heroRef} className="relative isolate pt-32 sm:pt-36 pb-20 px-4 sm:px-6 overflow-hidden">
         <HeroHalftoneCanvas containerRef={heroRef} />
 
-        <div className="relative z-10 max-w-[820px] mx-auto text-center space-y-6">
-          <h1 className="lv-h1 lv-rise text-[var(--lv-fg)]">
-            Paste a stream link.
-            <br />
-            Get viral shorts.
-          </h1>
+        <div className="relative z-10 max-w-[1180px] mx-auto grid grid-cols-1 lg:grid-cols-[1.08fr_0.92fr] gap-12 lg:gap-8 items-center">
+          <div className="text-center lg:text-left space-y-6">
+            <h1 className="lv-h1 lv-rise text-[var(--lv-fg)]">
+              Paste a stream link.
+              <br />
+              Get viral shorts.
+            </h1>
 
-          <p
-            className="lv-rise mx-auto max-w-[48ch] text-[15px] sm:text-[17px] font-medium leading-[1.6] text-[var(--lv-muted)]"
-            style={{ animationDelay: '0.08s' }}
-          >
-            It watches your stream, pulls the best moments, captions every word, and frames them for Shorts and Reels.
-          </p>
-
-          {/* macOS Download Dock */}
-          <div
-            className="lv-rise lv-dock max-w-[540px] mx-auto p-3 flex flex-col sm:flex-row items-center justify-between gap-4"
-            style={{ animationDelay: '0.14s' }}
-          >
-            <div className="flex items-center gap-3.5 px-2 text-left">
-              <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current text-[var(--lv-fg)]" aria-hidden="true">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.08-.52 2.72-1.3z" />
-                </svg>
-              </div>
-              <div>
-                <div className="text-[15px] font-semibold text-[var(--lv-fg)]">
-                  KiwaStudio for macOS
-                </div>
-                <div className="text-[12.5px] text-[var(--lv-muted)]">
-                  Apple Silicon &amp; Intel · Runs locally on your Mac
-                </div>
-              </div>
-            </div>
-            <a
-              href="https://github.com/Sourjya23/KiwaStudio/releases/latest/download/KiwaStudio-macOS.zip"
-              download
-              className="lv-btn-cue rounded-full h-11 px-6 text-[14px] font-medium inline-flex items-center justify-center gap-2 shrink-0 w-full sm:w-auto cursor-pointer"
+            <p
+              className="lv-rise mx-auto lg:mx-0 max-w-[46ch] text-[15px] sm:text-[17px] font-medium leading-[1.6] text-[var(--lv-muted)]"
+              style={{ animationDelay: '0.08s' }}
             >
-              <span>Download for Mac</span>
-              <ChevronRight className="w-4 h-4" />
-            </a>
+              It watches your stream, pulls the best moments, captions every word, and frames them for Shorts and Reels.
+            </p>
+
+            {/* macOS Download Dock */}
+            <div
+              className="lv-rise lv-dock max-w-[540px] mx-auto lg:mx-0 p-3 flex flex-col sm:flex-row items-center justify-between gap-4"
+              style={{ animationDelay: '0.14s' }}
+            >
+              <div className="flex items-center gap-3.5 px-2 text-left">
+                <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                  <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current text-[var(--lv-fg)]" aria-hidden="true">
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.08-.52 2.72-1.3z" />
+                  </svg>
+                </div>
+                <div>
+                  <div className="text-[15px] font-semibold text-[var(--lv-fg)]">
+                    KiwaStudio for macOS
+                  </div>
+                  <div className="text-[12.5px] text-[var(--lv-muted)]">
+                    Apple Silicon &amp; Intel · Runs locally on your Mac
+                  </div>
+                </div>
+              </div>
+              <a
+                href="https://github.com/Sourjya23/KiwaStudio/releases/latest/download/KiwaStudio-macOS.zip"
+                download
+                className="lv-btn-cue rounded-full h-11 px-6 text-[14px] font-medium inline-flex items-center justify-center gap-2 shrink-0 w-full sm:w-auto cursor-pointer"
+              >
+                <span>Download for Mac</span>
+                <ChevronRight className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+
+          {/* Right: Interactive Polaroid Cover Fan Stack */}
+          <div className="lv-rise flex justify-center lg:justify-end" style={{ animationDelay: '0.18s' }}>
+            <HeroCoverStack />
           </div>
         </div>
       </section>
+
+      {/* =====================================================================
+          2B. TRUST & SPEED STRIP
+      ===================================================================== */}
+      <div className="border-t border-[var(--lv-border)] bg-[var(--lv-card)]/40 py-5 px-4">
+        <div className="max-w-[1160px] mx-auto flex flex-wrap items-center justify-center gap-x-8 gap-y-2.5 text-[12.5px] font-medium text-[var(--lv-muted)]">
+          <span><strong className="text-[var(--lv-fg)]">9:16 + 16:9</strong> Auto Formats</span>
+          <span><strong className="text-[var(--lv-fg)]">9+ Languages</strong> incl. Bangla &amp; Hindi</span>
+          <span><strong className="text-[var(--lv-fg)]">100% Local</strong> Video Processing</span>
+          <span><strong className="text-[var(--lv-fg)]">Zero Watermarks</strong> · Free macOS App</span>
+        </div>
+      </div>
 
       {/* =====================================================================
           3. PLATFORM MARQUEE STRIP
@@ -805,6 +839,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
           ))}
         </div>
       </section>
+
+      {/* =====================================================================
+          5B. INTERACTIVE SHOWCASE & DEMOS (Phases #2–#6)
+      ===================================================================== */}
+      <InteractiveWorkflowDeck />
+      <CaptionStylePreviewer />
+      <MultilingualDemo />
+      <BeforeAfterSlider />
+      <ShowcaseSection />
 
       {/* =====================================================================
           6. HUMAN CREATOR SOCIAL PROOF MARQUEE
@@ -1128,6 +1171,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
           </button>
         </div>
       </footer>
+      {/* Sticky Bottom Download Micro-CTA */}
+      {showStickyCta && (
+        <div className="fixed bottom-5 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-[var(--lv-border)] bg-[var(--lv-card)]/95 backdrop-blur-md pl-4 pr-1.5 py-1.5 shadow-[0_14px_40px_rgba(0,0,0,0.45)]">
+            <span className="hidden sm:inline text-[12.5px] font-medium text-[var(--lv-fg)]">
+              Ready to clip locally?
+            </span>
+            <a
+              href="https://github.com/Sourjya23/KiwaStudio/releases/latest/download/KiwaStudio-macOS.zip"
+              download
+              className="lv-btn-cue rounded-full h-8 px-4 text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>Download for macOS</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+      )}
+
       {previewStyleCard && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"

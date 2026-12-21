@@ -1,0 +1,173 @@
+[
+  {
+    "id": "clip_mxwwg19d_46sr",
+    "streamGroup": "Relentless",
+    "streamerName": "Sam Altman × Relentless",
+    "platform": "youtube",
+    "score": 89,
+    "durationSec": 90,
+    "headline": "THE FOOL'S ERRAND",
+    "title": "Why Sam Altman Refused to Give Up on Codex",
+    "summary": "Sam Altman discusses how OpenAI defied conventional business wisdom to catch up in the coding space against established momentum, proving the power of ambitious bets.",
+    "tags": [
+      "AI",
+      "Strategy",
+      "Leadership"
+    ],
+    "videoUrl": "/showcase/clip_mxwwg19d_46sr.mp4",
+    "coverUrl": "/showcase/clip_mxwwg19d_46sr_cover.jpg",
+    "sizeMb": 7.04
+  },
+  {
+    "id": "clip_mxww6s95_x43m",
+    "streamGroup": "Relentless",
+    "streamerName": "Sam Altman × Relentless",
+    "platform": "youtube",
+    "score": 83,
+    "durationSec": 63,
+    "headline": "THIRD WAVE IS COMING",
+    "title": "Sam Altman reveals the next massive wave of AI evolution.",
+    "summary": "Sam Altman discusses the exponential growth of AI form factors, moving from chatbots and coding agents to upcoming persistent AI coworkers and chiefs of staff.",
+    "tags": [
+      "Artificial Intelligence",
+      "Sam Altman",
+      "Future Tech"
+    ],
+    "videoUrl": "/showcase/clip_mxww6s95_x43m.mp4",
+    "coverUrl": "/showcase/clip_mxww6s95_x43m_cover.jpg",
+    "sizeMb": 5.77
+  },
+  {
+    "id": "clip_mxww4tp8_qect",
+    "streamGroup": "Relentless",
+    "streamerName": "Sam Altman × Relentless",
+    "platform": "youtube",
+    "score": 78,
+    "durationSec": 32,
+    "headline": "THE AI BET",
+    "title": "Sam Altman reveals the biggest market blind spot about AI model progress.",
+    "summary": "Startup founders are failing to adapt to the exponential speed of AI model progress. The market is undervaluing projects that rely on future cheaper and smarter models.",
+    "tags": [
+      "Startups",
+      "AI",
+      "Sam Altman"
+    ],
+    "videoUrl": "/showcase/clip_mxww4tp8_qect.mp4",
+    "coverUrl": "/showcase/clip_mxww4tp8_qect_cover.jpg",
+    "sizeMb": 2.97
+  },
+  {
+    "id": "clip_mxx29nmd_gvla",
+    "streamGroup": "Andrew Huberman",
+    "streamerName": "Andrew Huberman",
+    "platform": "youtube",
+    "score": 87,
+    "durationSec": 61,
+    "headline": "FAT LOSS TRUTH",
+    "title": "Why Most Cold Exposure Protocols Are Completely Wrong For Fat Loss",
+    "summary": "Andrew Huberman explains the common mistakes people make when using cold exposure for fat loss and highlights a key study from Nature detailing how cold actually affects different types of body fat.",
+    "tags": [
+      "Cold Exposure",
+      "Fat Loss",
+      "Science"
+    ],
+    "videoUrl": "/showcase/clip_mxx29nmd_gvla.mp4",
+    "coverUrl": "/showcase/clip_mxx29nmd_gvla_cover.jpg",
+    "sizeMb": 3.86
+  },
+  {
+    "id": "clip_mxx28ds6_c9t7",
+    "streamGroup": "Andrew Huberman",
+    "streamerName": "Andrew Huberman",
+    "platform": "youtube",
+    "score": 87,
+    "durationSec": 93,
+    "headline": "FASTED FAT BURN TRUTH",
+    "title": "Does Fasted Exercise Actually Burn More Fat?",
+    "summary": "Andrew Huberman explains the science of fat oxidation during exercise, revealing the exact duration and intensity thresholds where working out on an empty stomach makes a difference.",
+    "tags": [
+      "Fitness",
+      "Fat Loss",
+      "Huberman Lab"
+    ],
+    "videoUrl": "/showcase/clip_mxx28ds6_c9t7.mp4",
+    "coverUrl": "/showcase/clip_mxx28ds6_c9t7_cover.jpg",
+    "sizeMb": 6.14
+  },
+  {
+    "id": "clip_mxx26rkk_gpiu",
+    "streamGroup": "Andrew Huberman",
+    "streamerName": "Andrew Huberman",
+    "platform": "youtube",
+    "score": 87,
+    "durationSec": 95,
+    "headline": "SHIVER TO BURN FAT",
+    "title": "How Shivering Activates Brown Fat and Boosts Your Metabolism",
+    "summary": "Andrew Huberman explains how cold exposure and the act of shivering release a molecule called succinate, which directly triggers brown fat thermogenesis and accelerates fat burning.",
+    "tags": [
+      "Health",
+      "Science",
+      "Fat Loss"
+    ],
+    "videoUrl": "/showcase/clip_mxx26rkk_gpiu.mp4",
+    "coverUrl": "/showcase/clip_mxx26rkk_gpiu_cover.jpg",
+    "sizeMb": 6.06
+  },
+  {
+    "id": "clip_mxrmnjql_2biq",
+    "streamGroup": "MrBeast",
+    "streamerName": "MrBeast",
+    "platform": "youtube",
+    "score": 85,
+    "durationSec": 60,
+    "headline": "BEAT JOEY CHESTNUT",
+    "title": "MrBeast teams up with kids to defeat Joey Chestnut in a massive bean eating challenge.",
+    "summary": "MrBeast surprises a group with cars, only to reveal they must face competitive eating legend Joey Chestnut in a high-stakes bean eating showdown.",
+    "tags": [
+      "MrBeast",
+      "Challenge",
+      "Joey Chestnut"
+    ],
+    "videoUrl": "/showcase/clip_mxrmnjql_2biq.mp4",
+    "coverUrl": "/showcase/clip_mxrmnjql_2biq_cover.jpg",
+    "sizeMb": 9
+  },
+  {
+    "id": "clip_mxrmgr60_i245",
+    "streamGroup": "MrBeast",
+    "streamerName": "MrBeast",
+    "platform": "youtube",
+    "score": 82,
+    "durationSec": 52,
+    "headline": "BURN FAT FEED PEOPLE",
+    "title": "MrBeast Challenges Creators To Burn Calories And Feed The Needy",
+    "summary": "MrBeast launches a 10-day challenge where every calorie burned by contestants gets converted into food for people in need.",
+    "tags": [
+      "Challenge",
+      "Fitness",
+      "MrBeast"
+    ],
+    "videoUrl": "/showcase/clip_mxrmgr60_i245.mp4",
+    "coverUrl": "/showcase/clip_mxrmgr60_i245_cover.jpg",
+    "sizeMb": 7.19
+  },
+  {
+    "id": "clip_mxrmesym_dxgd",
+    "streamGroup": "MrBeast",
+    "streamerName": "MrBeast",
+    "platform": "youtube",
+    "score": 82,
+    "durationSec": 36,
+    "headline": "I BOUGHT A GROCERY STORE",
+    "title": "Four Contestants Try Eating an Entire Grocery Store for One Million Dollars",
+    "summary": "MrBeast challenges four contestants to consume an entire grocery store's worth of food for a million-dollar prize in this ultimate endurance test.",
+    "tags": [
+      "Challenge",
+      "MrBeast",
+      "Viral"
+    ],
+    "videoUrl": "/showcase/clip_mxrmesym_dxgd.mp4",
+    "coverUrl": "/showcase/clip_mxrmesym_dxgd_cover.jpg",
+    "sizeMb": 8.12
+  }
+]
