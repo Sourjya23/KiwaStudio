@@ -14,6 +14,7 @@ import {
   Play,
   Plus,
   Save,
+  Search,
   ShieldCheck,
   Sliders,
   Sparkles,
@@ -62,6 +63,14 @@ import { matchActiveWordInCue } from '../lib/opusCaptions';
 import { StudioSmartToolsPanel, MultiFormatExportButton } from './OpusSmartTools';
 import { consumeExportQuotaClient, emitQuotaRefresh } from '../lib/quotaClient';
 import { generateVerifiedTestClipBlob, loadClipBlob, TENANT_ID } from '../lib/storage';
+import {
+  CALLIGRAPHIC_TYPOGRAPHY_STYLES,
+  CAPTION_STYLE_CATALOG,
+  FONT_CATALOG,
+  VIDEO_FILTER_CATALOG,
+  VIRAL_REEL_PRESETS,
+  loadGoogleFont,
+} from '../lib/studioStyleCatalog';
 
 interface ClipStudioViewProps {
   activeSection?: StudioSection;
@@ -221,6 +230,10 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
   const [currentTime, setCurrentTime] = useState(0);
   const [skipFillers, setSkipFillers] = useState(false);
   const [rightTab, setRightTab] = useState<'captions' | 'templates' | 'filters'>('captions');
+  const [presetSearch, setPresetSearch] = useState('');
+  const [fontSearch, setFontSearch] = useState('');
+  const [captionStyleSearch, setCaptionStyleSearch] = useState('');
+  const [filterSearch, setFilterSearch] = useState('');
   const [localSection, setLocalSection] = useState<StudioSection>('frame');
   const studioSection: StudioSection = activeSection ?? localSection;
   const setStudioSection = (sec: StudioSection) => {
@@ -286,6 +299,12 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
   useEffect(() => {
     currentTimeRef.current = currentTime;
   }, [currentTime]);
+
+  useEffect(() => {
+    if (clip?.captionStyle.fontFamily) {
+      loadGoogleFont(clip.captionStyle.fontFamily);
+    }
+  }, [clip?.captionStyle.fontFamily]);
 
   // Load real recorded video blob from IndexedDB
   useEffect(() => {
@@ -549,15 +568,20 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
       effectiveTime <= c.endSec
   );
 
-  const extraPresetFilter =
-    clip.videoFilter.preset === 'warm-film'
+  const matchedCatalogFilter = VIDEO_FILTER_CATALOG.find((f) => f.preset === clip.videoFilter.preset);
+  const extraPresetFilter = matchedCatalogFilter?.extraCss
+    ? ` ${matchedCatalogFilter.extraCss}`
+    : clip.videoFilter.preset === 'warm-film'
       ? ' sepia(0.24) hue-rotate(-6deg)'
       : clip.videoFilter.preset === 'teal-orange'
         ? ' contrast(1.06) hue-rotate(-8deg)'
         : clip.videoFilter.preset === 'podcast-clean'
           ? ' sepia(0.08)'
           : '';
-  const filterCss = `brightness(${clip.videoFilter.brightness}) contrast(${clip.videoFilter.contrast}) saturate(${clip.videoFilter.saturate})${extraPresetFilter}`;
+  const safeBrightness = clip.videoFilter.brightness > 0.25 ? clip.videoFilter.brightness : 1;
+  const safeContrast = clip.videoFilter.contrast > 0.25 ? clip.videoFilter.contrast : 1;
+  const safeSaturate = Number.isFinite(clip.videoFilter.saturate) ? clip.videoFilter.saturate : 1;
+  const filterCss = `brightness(${safeBrightness}) contrast(${safeContrast}) saturate(${safeSaturate})${extraPresetFilter}`;
 
   const aspectContainerClass =
     clip.aspectMode === '9:16-split' ||
@@ -2050,10 +2074,15 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                   borderRadius: clip.captionStyle.karaokeMode === 'glass-pill' ? '9999px' : undefined,
                   backdropFilter: clip.captionStyle.karaokeMode === 'glass-pill' ? 'blur(8px)' : undefined,
                   WebkitTextStroke:
-                    clip.captionStyle.karaokeMode === 'typewriter-mono'
+                    clip.captionStyle.karaokeMode === 'typewriter-mono' ||
+                    clip.captionStyle.karaokeMode === 'clean-line' ||
+                    CALLIGRAPHIC_TYPOGRAPHY_STYLES.some((t) => t.fontFamily === clip.captionStyle.fontFamily)
                       ? 'none'
                       : `1.4px ${clip.captionStyle.strokeColor}`,
-                  textShadow: `2px 2px 0 ${clip.captionStyle.strokeColor}`,
+                  textShadow:
+                    CALLIGRAPHIC_TYPOGRAPHY_STYLES.some((t) => t.fontFamily === clip.captionStyle.fontFamily)
+                      ? `0 2px 10px rgba(0,0,0,0.85), 0 1px 3px ${clip.captionStyle.strokeColor}`
+                      : `2px 2px 0 ${clip.captionStyle.strokeColor}`,
                 }}
                 className="absolute z-20 px-2.5 py-1.5 text-center leading-[1.12] cursor-move border border-dashed border-[#f8db52]/80 hover:border-[#f8db52]"
               >
@@ -2665,16 +2694,236 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
 
                 {rightTab === 'captions' && (
                   <div className="space-y-3 text-xs">
-                    <select
-                      value={clip.captionStyle.fontFamily}
-                      onChange={(e) => patchCaptionStyle({ fontFamily: e.target.value as CaptionStyle['fontFamily'] })}
-                      className="w-full border-2 border-[var(--ink)] bg-[var(--input)] px-2.5 py-2 font-bold"
-                    >
-                      <option value="Archivo Black">Archivo Black</option>
-                      <option value="Anton">Anton Bold</option>
-                      <option value="DM Sans">DM Sans</option>
-                      <option value="JetBrains Mono">JetBrains Mono</option>
-                    </select>
+                    <div className="space-y-1.5 pb-2 border-b border-[var(--ink)]/20">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                          Viral Reel Presets ({VIRAL_REEL_PRESETS.length})
+                        </span>
+                      </div>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const q = presetSearch.trim().toLowerCase();
+                          const first = VIRAL_REEL_PRESETS.find(
+                            (p) => p.label.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+                          );
+                          if (first) {
+                            if (first.cap.fontFamily) loadGoogleFont(first.cap.fontFamily);
+                            onUpdateClip(clip.id, {
+                              aspectMode: first.aspect,
+                              captionStyle: { ...clip.captionStyle, ...first.cap },
+                              videoFilter: { ...clip.videoFilter, ...first.flt },
+                            });
+                            onNotify(`Applied "${first.label}" preset!`);
+                          }
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          type="search"
+                          value={presetSearch}
+                          onChange={(e) => setPresetSearch(e.target.value)}
+                          placeholder="Search 200+ presets (e.g. Bold Impact, Cinema, Noir)..."
+                          className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-[11px] font-bold"
+                        />
+                        <button
+                          type="submit"
+                          className="kiwa-btn kiwa-btn-ink px-2.5 py-1 text-[11px] inline-flex items-center gap-1 shrink-0"
+                        >
+                          <Search className="w-3 h-3" />
+                          <span>Search</span>
+                        </button>
+                      </form>
+                      <div className="max-h-36 overflow-y-auto grid grid-cols-2 gap-1.5 pr-0.5">
+                        {VIRAL_REEL_PRESETS.filter((p) => {
+                          const q = presetSearch.trim().toLowerCase();
+                          return !q || p.label.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+                        })
+                          .slice(0, 60)
+                          .map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                if (p.cap.fontFamily) loadGoogleFont(p.cap.fontFamily);
+                                onUpdateClip(clip.id, {
+                                  aspectMode: p.aspect,
+                                  captionStyle: { ...clip.captionStyle, ...p.cap },
+                                  videoFilter: { ...clip.videoFilter, ...p.flt },
+                                });
+                                onNotify(`Applied "${p.label}" preset!`);
+                              }}
+                              className="py-1.5 px-2 text-left text-[10.5px] font-extrabold border-2 border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--yellow)] transition-colors cursor-pointer flex items-center gap-1.5 truncate"
+                              title={`${p.label} (${p.category})`}
+                            >
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/30"
+                                style={{ backgroundColor: p.cap.highlightColor || '#ff4f18' }}
+                              />
+                              <span className="truncate">{p.label}</span>
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                    <div className="space-y-1.5 pt-1 border-t border-[var(--ink)]/20">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                          Calligraphic &amp; Typography ({CALLIGRAPHIC_TYPOGRAPHY_STYLES.length})
+                        </span>
+                      </div>
+                      <div className="max-h-32 overflow-y-auto grid grid-cols-2 gap-1 pr-0.5">
+                        {CALLIGRAPHIC_TYPOGRAPHY_STYLES.map((t) => (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => {
+                              loadGoogleFont(t.fontFamily);
+                              patchCaptionStyle({ fontFamily: t.fontFamily });
+                              onNotify(`Applied "${t.label}" font!`);
+                            }}
+                            style={{ fontFamily: `"${t.fontFamily}", serif` }}
+                            className="py-1 px-2 text-left text-[12px] font-bold border border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--yellow)] truncate cursor-pointer"
+                            title={t.label}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 pt-1 border-t border-[var(--ink)]/20">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                          Fonts ({FONT_CATALOG.length})
+                        </span>
+                        <span className="text-[10px] font-bold text-[#ff4f18] truncate max-w-[140px]">
+                          {clip.captionStyle.fontFamily}
+                        </span>
+                      </div>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const first = FONT_CATALOG.find((f) =>
+                            f.name.toLowerCase().includes(fontSearch.trim().toLowerCase())
+                          );
+                          if (first) {
+                            loadGoogleFont(first.name);
+                            patchCaptionStyle({ fontFamily: first.name });
+                          }
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          type="search"
+                          value={fontSearch}
+                          onChange={(e) => setFontSearch(e.target.value)}
+                          placeholder="Search 200+ fonts (e.g. Anton, Lora, Caveat)..."
+                          className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-[11px] font-bold"
+                        />
+                        <button
+                          type="submit"
+                          className="kiwa-btn kiwa-btn-ink px-2.5 py-1 text-[11px] inline-flex items-center gap-1 shrink-0"
+                        >
+                          <Search className="w-3 h-3" />
+                          <span>Search</span>
+                        </button>
+                      </form>
+                      <div className="max-h-32 overflow-y-auto grid grid-cols-2 gap-1 pr-0.5">
+                        {FONT_CATALOG.filter((f) => {
+                          const q = fontSearch.trim().toLowerCase();
+                          return !q || f.name.toLowerCase().includes(q) || f.category.toLowerCase().includes(q);
+                        })
+                          .slice(0, 60)
+                          .map((f) => (
+                            <button
+                              key={f.name}
+                              type="button"
+                              onClick={() => {
+                                loadGoogleFont(f.name);
+                                patchCaptionStyle({ fontFamily: f.name });
+                              }}
+                              style={{ fontFamily: `"${f.name}", sans-serif` }}
+                              className={`py-1 px-2 text-left text-[11px] font-bold border border-[var(--ink)] truncate cursor-pointer ${
+                                clip.captionStyle.fontFamily === f.name
+                                  ? 'bg-[var(--yellow)]'
+                                  : 'bg-[var(--paper)] hover:bg-white'
+                              }`}
+                              title={`${f.name} (${f.category})`}
+                            >
+                              {f.name}
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 pt-1 border-t border-[var(--ink)]/20">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                          Caption Styles ({CAPTION_STYLE_CATALOG.length})
+                        </span>
+                      </div>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const first = CAPTION_STYLE_CATALOG.find((s) =>
+                            s.name.toLowerCase().includes(captionStyleSearch.trim().toLowerCase()) ||
+                            s.category.toLowerCase().includes(captionStyleSearch.trim().toLowerCase())
+                          );
+                          if (first) {
+                            if (first.patch.fontFamily) loadGoogleFont(first.patch.fontFamily);
+                            patchCaptionStyle(first.patch);
+                            onNotify(`Applied "${first.name}" style!`);
+                          }
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          type="search"
+                          value={captionStyleSearch}
+                          onChange={(e) => setCaptionStyleSearch(e.target.value)}
+                          placeholder="Search 200+ styles (e.g. Studio, Kinetic, Neon)..."
+                          className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-[11px] font-bold"
+                        />
+                        <button
+                          type="submit"
+                          className="kiwa-btn kiwa-btn-ink px-2.5 py-1 text-[11px] inline-flex items-center gap-1 shrink-0"
+                        >
+                          <Search className="w-3 h-3" />
+                          <span>Search</span>
+                        </button>
+                      </form>
+                      <div className="max-h-36 overflow-y-auto grid grid-cols-2 gap-1 pr-0.5">
+                        {CAPTION_STYLE_CATALOG.filter((s) => {
+                          const q = captionStyleSearch.trim().toLowerCase();
+                          return (
+                            !q ||
+                            s.name.toLowerCase().includes(q) ||
+                            s.category.toLowerCase().includes(q) ||
+                            (s.patch.fontFamily || '').toLowerCase().includes(q)
+                          );
+                        })
+                          .slice(0, 60)
+                          .map((s) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => {
+                                if (s.patch.fontFamily) loadGoogleFont(s.patch.fontFamily);
+                                patchCaptionStyle(s.patch);
+                                onNotify(`Applied "${s.name}" style!`);
+                              }}
+                              className="py-1 px-2 text-left text-[10.5px] font-bold border border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--yellow)] flex items-center gap-1.5 truncate cursor-pointer"
+                              title={`${s.name} · ${s.patch.fontFamily}`}
+                            >
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0 border border-black/30"
+                                style={{ backgroundColor: s.patch.highlightColor || '#ff4f18' }}
+                              />
+                              <span className="truncate">{s.name}</span>
+                            </button>
+                          ))}
+                      </div>
+                    </div>
                     <div className="grid grid-cols-2 gap-3">
                       <label className="font-bold">
                         Size ({clip.captionStyle.fontSize}px)
@@ -2889,20 +3138,83 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                     </div>
                   ) : (
                     <div className="space-y-3 text-xs">
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {(Object.keys(FILTER_PRESETS) as FilterPreset[]).map((preset) => (
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                          Video Filters ({VIDEO_FILTER_CATALOG.length})
+                        </span>
+                        <span className="text-[10px] font-bold text-[#ff4f18] uppercase">
+                          {clip.videoFilter.preset}
+                        </span>
+                      </div>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const first = VIDEO_FILTER_CATALOG.find(
+                            (f) =>
+                              f.label.toLowerCase().includes(filterSearch.trim().toLowerCase()) ||
+                              f.category.toLowerCase().includes(filterSearch.trim().toLowerCase())
+                          );
+                          if (first) {
+                            patchFilter({
+                              preset: first.preset,
+                              brightness: first.brightness,
+                              contrast: first.contrast,
+                              saturate: first.saturate,
+                              vignette: first.vignette,
+                            });
+                            onNotify(`Applied "${first.label}" filter!`);
+                          }
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          type="search"
+                          value={filterSearch}
+                          onChange={(e) => setFilterSearch(e.target.value)}
+                          placeholder="Search 50 filters (e.g. Kodak, Studio, Noir)..."
+                          className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-[11px] font-bold"
+                        />
                         <button
-                          key={preset}
-                          type="button"
-                          onClick={() => patchFilter(FILTER_PRESETS[preset])}
-                          className={`py-2 text-[11px] font-extrabold uppercase border-2 border-[var(--ink)] cursor-pointer ${
-                            clip.videoFilter.preset === preset ? 'bg-[var(--yellow)]' : 'bg-[var(--paper)]'
-                          }`}
+                          type="submit"
+                          className="kiwa-btn kiwa-btn-ink px-2.5 py-1 text-[11px] inline-flex items-center gap-1 shrink-0"
                         >
-                          {preset}
+                          <Search className="w-3 h-3" />
+                          <span>Search</span>
                         </button>
-                      ))}
-                    </div>
+                      </form>
+                      <div className="max-h-44 overflow-y-auto grid grid-cols-2 gap-1.5 pr-0.5">
+                        {VIDEO_FILTER_CATALOG.filter((f) => {
+                          const q = filterSearch.trim().toLowerCase();
+                          return (
+                            !q ||
+                            f.label.toLowerCase().includes(q) ||
+                            f.preset.toLowerCase().includes(q) ||
+                            f.category.toLowerCase().includes(q)
+                          );
+                        }).map((f) => (
+                          <button
+                            key={f.preset}
+                            type="button"
+                            onClick={() =>
+                              patchFilter({
+                                preset: f.preset,
+                                brightness: f.brightness,
+                                contrast: f.contrast,
+                                saturate: f.saturate,
+                                vignette: f.vignette,
+                              })
+                            }
+                            className={`py-1.5 px-2 text-left text-[10.5px] font-extrabold border-2 border-[var(--ink)] truncate cursor-pointer ${
+                              clip.videoFilter.preset === f.preset
+                                ? 'bg-[var(--yellow)]'
+                                : 'bg-[var(--paper)] hover:bg-white'
+                            }`}
+                            title={`${f.label} (${f.category})`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
                     <div className="grid grid-cols-2 gap-3 font-mono-tabular">
                       <label className="font-bold">
                         Bright ({clip.videoFilter.brightness.toFixed(2)})

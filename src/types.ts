@@ -96,7 +96,8 @@ export type FilterPreset =
   | 'warm-film'
   | 'podcast-clean'
   | 'high-contrast-dark'
-  | 'teal-orange';
+  | 'teal-orange'
+  | (string & {});
 
 export type CaptionLanguage = 'auto' | 'en' | 'hi' | 'bn' | 'ta' | 'te' | 'es' | 'ar' | 'ja';
 export type CaptionScriptMode = 'native' | 'romanized';
@@ -258,7 +259,7 @@ export interface CaptionStyle {
   x: number; // 0..100 %
   y: number; // 0..100 %
   width: number; // 25..95 %
-  fontFamily: 'Archivo Black' | 'Anton' | 'DM Sans' | 'JetBrains Mono';
+  fontFamily: 'Archivo Black' | 'Anton' | 'DM Sans' | 'JetBrains Mono' | (string & {});
   fontSize: number; // 18..54 px
   textColor: string;
   highlightColor: string;
