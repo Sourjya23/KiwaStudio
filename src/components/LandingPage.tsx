@@ -271,6 +271,7 @@ const BRAND_FILM_SCENES = [
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) => {
   const heroRef = useRef<HTMLElement | null>(null);
+  const demoPageRef = useRef<HTMLDivElement | null>(null);
   const footerRef = useRef<HTMLElement | null>(null);
 
   const [heroUrl, setHeroUrl] = useState('');
@@ -528,7 +529,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
       )}
 
       {showDemoPage ? (
-        <main className="pt-32 sm:pt-36 pb-20 px-4 sm:px-6 max-w-[1160px] mx-auto space-y-20">
+        <div ref={demoPageRef} className="relative isolate">
+          <HeroHalftoneCanvas containerRef={demoPageRef} fullPage />
+          <main className="relative z-10 pt-32 sm:pt-36 pb-20 px-4 sm:px-6 max-w-[1160px] mx-auto space-y-20">
           {/* Demo Header */}
           <div className="space-y-6 text-center max-w-[780px] mx-auto">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#ff4f18]/35 bg-[#ff4f18]/10 px-3.5 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#ff4f18]">
@@ -642,7 +645,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
               ))}
             </div>
           </div>
-        </main>
+          </main>
+        </div>
       ) : (
       <>
       {/* =====================================================================

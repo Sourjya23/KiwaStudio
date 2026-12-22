@@ -11,9 +11,10 @@ function fract(x: number): number {
  * Renders subtle #FF4F18 ember streaks along the left/right hero flanks using a 4x4 Bayer matrix,
  * reacting smoothly to mouse movement across the hero container.
  */
-export const HeroHalftoneCanvas: React.FC<{ containerRef: React.RefObject<HTMLElement | null> }> = ({
-  containerRef,
-}) => {
+export const HeroHalftoneCanvas: React.FC<{
+  containerRef: React.RefObject<HTMLElement | null>;
+  fullPage?: boolean;
+}> = ({ containerRef, fullPage = false }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -32,18 +33,28 @@ export const HeroHalftoneCanvas: React.FC<{ containerRef: React.RefObject<HTMLEl
     const pointer = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, active: false };
 
     const resize = () => {
-      const rect = container.getBoundingClientRect();
-      width = Math.max(1, Math.floor(rect.width));
-      height = Math.max(1, Math.floor(rect.height));
+      if (fullPage) {
+        width = Math.max(1, window.innerWidth);
+        height = Math.max(1, window.innerHeight);
+      } else {
+        const rect = container.getBoundingClientRect();
+        width = Math.max(1, Math.floor(rect.width));
+        height = Math.max(1, Math.floor(rect.height));
+      }
       dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
     };
 
     const onMove = (e: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      pointer.tx = e.clientX - rect.left;
-      pointer.ty = e.clientY - rect.top;
+      if (fullPage) {
+        pointer.tx = e.clientX;
+        pointer.ty = e.clientY;
+      } else {
+        const rect = container.getBoundingClientRect();
+        pointer.tx = e.clientX - rect.left;
+        pointer.ty = e.clientY - rect.top;
+      }
       pointer.active = true;
     };
 
@@ -55,8 +66,9 @@ export const HeroHalftoneCanvas: React.FC<{ containerRef: React.RefObject<HTMLEl
 
     resize();
     window.addEventListener('resize', resize);
-    container.addEventListener('pointermove', onMove);
-    container.addEventListener('pointerleave', onLeave);
+    const moveTarget: Window | HTMLElement = fullPage ? window : container;
+    moveTarget.addEventListener('pointermove', onMove as EventListener);
+    moveTarget.addEventListener('pointerleave', onLeave as EventListener);
 
     const draw = (now: number) => {
       const tSec = reducedMotion ? 0 : now * 0.001;
@@ -122,16 +134,20 @@ export const HeroHalftoneCanvas: React.FC<{ containerRef: React.RefObject<HTMLEl
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
-      container.removeEventListener('pointermove', onMove);
-      container.removeEventListener('pointerleave', onLeave);
+      moveTarget.removeEventListener('pointermove', onMove as EventListener);
+      moveTarget.removeEventListener('pointerleave', onLeave as EventListener);
     };
-  }, [containerRef]);
+  }, [containerRef, fullPage]);
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 size-full"
+      className={
+        fullPage
+          ? 'pointer-events-none fixed inset-0 z-0 size-full'
+          : 'pointer-events-none absolute inset-0 size-full'
+      }
     />
   );
 };
