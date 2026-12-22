@@ -321,7 +321,7 @@ Return ONLY valid JSON:
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
     try {
-      const model = process.env.KIWA_GEMINI_MODEL || 'gemini-2.5-flash';
+      const model = process.env.KIWA_GEMINI_MODEL || 'gemini-3.5-flash-lite';
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 10_000);
       const resp = await fetch(

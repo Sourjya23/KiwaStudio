@@ -68,6 +68,7 @@ import { buildColdOpenHookCues, buildDynamicCenterXExpr, pickSafeHookCardYPct, s
 import { runOptionalSemanticJudge } from './semanticJudge';
 import { extractVoiceBandValleys, type VoiceValley } from './voiceValleys';
 import { buildFallbackClipsFromTranscript } from './localFallbackSlicer';
+import { appendAntiRemovalWatermarkFilter, shouldApplyFreeWatermark } from './kiwaWatermark';
 
 export interface DiscoveredMoment {
   id: string;
@@ -410,8 +411,8 @@ export async function discoverStreamMoments(params: {
         // For >30 min uncaptioned VODs, run bounded mlx-whisper on top/elite candidate windows pre-cut
         const eliteCount = fusion.moments.filter((m) => m.viralScore99 >= 97).length;
         const topCands = fusion.moments.slice(0, Math.max(6, Math.min(20, eliteCount)));
-        const minDur = Math.max(15, Math.round(targetDur * 0.6));
-        const maxDur = Math.min(95, Math.round(targetDur * 1.65));
+        const minDur = Math.max(12, Math.round(targetDur * 0.4));
+        const maxDur = Math.max(150, Math.min(240, Math.round(targetDur * 2.5)));
         const txSlices = await Promise.all(
           topCands.map((c) =>
             extractTranscriptFromAudioRange(
@@ -1118,6 +1119,7 @@ export async function renderFormattedClip(params: {
   censorSpans?: CensorSpan[];
   burnCaptions?: boolean;
   voiceoverText?: string;
+  watermark?: boolean;
 }): Promise<{
   ok: boolean;
   aspectMode: AspectMode;
@@ -1365,13 +1367,28 @@ export async function renderFormattedClip(params: {
     lastVideoPad = '[vfinal]';
   }
 
+  let nextInputIdx = 1 + overlays.length;
+  if (shouldApplyFreeWatermark(params.watermark)) {
+    const wmRes = await appendAntiRemovalWatermarkFilter({
+      inputs,
+      nextInputIdx,
+      lastVideoPad,
+      filterComplex,
+      width,
+      height,
+    });
+    nextInputIdx = wmRes.nextInputIdx;
+    lastVideoPad = wmRes.lastVideoPad;
+    filterComplex = wmRes.filterComplex;
+  }
+
   // Optional local TTS narration track
   let voiceInputIdx = -1;
   const voiceWav = path.join(workDir, `${safeSlug}-voice.wav`);
   if (params.voiceoverText && params.voiceoverText.trim().length > 0) {
     const voRes = await synthesizeLocalVoiceover(params.voiceoverText.trim(), voiceWav);
     if (voRes.ok && fs.existsSync(voiceWav)) {
-      voiceInputIdx = 1 + overlays.length;
+      voiceInputIdx = nextInputIdx;
       inputs.push('-i', voiceWav);
     }
   }

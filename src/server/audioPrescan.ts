@@ -307,7 +307,7 @@ export async function prescanStreamAudio(params: {
       [
         ...YT_DLP_BASE_ARGS,
         '-f',
-        'worstaudio/ba/b',
+        'bestaudio[format_note*=original]/bestaudio[language^=en]/worstaudio[format_note*=original]/worstaudio[language^=en]/bestaudio[ext=m4a]/ba/b',
         '--no-playlist',
         '--max-filesize',
         '220M',

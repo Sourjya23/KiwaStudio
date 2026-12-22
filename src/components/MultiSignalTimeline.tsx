@@ -111,7 +111,7 @@ export const MultiSignalTimeline: React.FC<MultiSignalTimelineProps> = ({
 
           {discovery?.totalAnchorsDiscovered ? (
             <span className="text-[11px] font-mono-tabular font-bold text-[var(--muted)]">
-              {discovery.totalAnchorsDiscovered} anchors → {discovery.totalCandidatesEvaluated ?? primaryMoments.length} scored
+              {discovery.totalAnchorsDiscovered} spots checked · {discovery.totalCandidatesEvaluated ?? primaryMoments.length} picks
             </span>
           ) : null}
         </div>
@@ -156,16 +156,16 @@ export const MultiSignalTimeline: React.FC<MultiSignalTimelineProps> = ({
             className="kiwa-btn kiwa-btn-yellow px-3 py-1 text-xs font-black"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>{isScanning ? 'Scanning…' : 'Scan Full VOD'}</span>
+            <span>{isScanning ? 'Finding Moments…' : 'Find Best Moments'}</span>
           </button>
         </div>
       </div>
 
-      {/* SVG Activity Chart across Full VOD Duration */}
+      {/* Activity Chart across Full Video */}
       <div className="border-2 border-[var(--ink)] bg-[#14141b] p-2.5 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between text-[10px] font-mono-tabular text-white/75">
           <span>
-            FULL STREAM SPECTRUM ({formatStreamTime(totalDur)} total — zero blind-spot cutoff)
+            FULL VIDEO TIMELINE ({formatStreamTime(totalDur)} total)
           </span>
           <div className="flex items-center gap-3">
             <span className="text-[#d9ccff]">● Chat</span>

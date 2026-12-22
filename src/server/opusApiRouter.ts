@@ -62,6 +62,7 @@ import {
 } from './opusWorkflows';
 import { analyzeClipHook, generateStoryboardSheet } from './opusHookAnalyzer';
 import {
+  enhanceExistingCoverTo4k,
   generateAutoCover,
   type CoverAspect,
   type CoverStylePreset,
@@ -1068,10 +1069,32 @@ async function handleOpusMiddlewareInner(
         aspect: (body.aspect as CoverAspect) || '9:16-4k',
         timestampSec: body.timestampSec !== undefined ? Number(body.timestampSec) : undefined,
         durationSec: body.durationSec !== undefined ? Number(body.durationSec) : undefined,
+        enhanceStrength: body.enhanceStrength !== undefined ? Number(body.enhanceStrength) : undefined,
       });
       sendJson(res, resCover.ok ? 200 : 500, resCover);
     } catch (err) {
       sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : 'Cover generation failed' });
+    }
+    return true;
+  }
+
+  if (pathname === '/api/opus/enhance-cover-image' && method === 'POST') {
+    try {
+      const body = await readJsonBody(req);
+      const rawUrl = String(body.coverUrl || body.imageUrl || '').split('?')[0];
+      const coverPath = resolveCoverLocalPath(rawUrl) || resolveLocalMediaPath(rawUrl);
+      if (!coverPath) {
+        sendJson(res, 404, { ok: false, error: 'Cover image file not found on disk.' });
+        return true;
+      }
+      const strength = body.enhanceStrength !== undefined ? Number(body.enhanceStrength) : 75;
+      const result = await enhanceExistingCoverTo4k({ coverPath, enhanceStrength: strength });
+      sendJson(res, result.ok ? 200 : 500, result);
+    } catch (err) {
+      sendJson(res, 500, {
+        ok: false,
+        error: err instanceof Error ? err.message : '4K cover image sharpening failed',
+      });
     }
     return true;
   }

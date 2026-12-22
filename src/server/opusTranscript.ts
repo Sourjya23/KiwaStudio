@@ -42,6 +42,213 @@ export interface TranscriptExtractionResult {
 export interface TranscriptOptions {
   language?: CaptionLanguage;
   scriptMode?: CaptionScriptMode;
+  hintLanguage?: string;
+}
+
+export interface SpokenLanguageDetectionResult {
+  language: string;
+  confidence: number;
+  votes: Record<string, number>;
+  streamTagLanguage?: string;
+  method: 'explicit' | 'whisper-multi-window' | 'stream-tag' | 'fallback-en';
+}
+
+const ISO_LANG_MAP: Record<string, string> = {
+  eng: 'en', en: 'en',
+  hin: 'hi', hi: 'hi',
+  ben: 'bn', bn: 'bn',
+  tam: 'ta', ta: 'ta',
+  tel: 'te', te: 'te',
+  mar: 'mr', mr: 'mr',
+  spa: 'es', es: 'es',
+  por: 'pt', pt: 'pt',
+  fra: 'fr', fre: 'fr', fr: 'fr',
+  deu: 'de', ger: 'de', de: 'de',
+  ara: 'ar', ar: 'ar',
+  zho: 'zh', chi: 'zh', zh: 'zh',
+  jpn: 'ja', ja: 'ja',
+  kor: 'ko', ko: 'ko',
+  ind: 'id', id: 'id',
+};
+
+function normalizeLangTag(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const clean = raw.trim().toLowerCase().split(/[-_]/)[0];
+  if (!clean || clean === 'und' || clean === 'unk' || clean === 'zxx' || clean === 'auto') return undefined;
+  return ISO_LANG_MAP[clean] || (clean.length === 2 ? clean : undefined);
+}
+
+/**
+ * Checks container audio stream metadata + multi-window Whisper acoustic language probabilities
+ * across speech-active segments to lock onto the true spoken language of the speakers.
+ */
+export async function detectSpokenLanguageFromAudio(
+  mediaPath: string,
+  startSec = 0,
+  durationSec?: number,
+  options: TranscriptOptions = {}
+): Promise<SpokenLanguageDetectionResult> {
+  const explicit = options.language && options.language !== 'auto' ? normalizeLangTag(options.language) : undefined;
+  if (explicit) {
+    return { language: explicit, confidence: 1, votes: { [explicit]: 1 }, method: 'explicit' };
+  }
+
+  let streamTagLanguage: string | undefined;
+  let probedDuration = durationSec || 0;
+  try {
+    const ffprobeBin = FFMPEG.replace(/ffmpeg$/, 'ffprobe');
+    const { stdout } = await execFileAsync(
+      ffprobeBin,
+      ['-v', 'error', '-show_entries', 'stream=codec_type:stream_tags=language:format=duration', '-of', 'json', mediaPath],
+      { timeout: 8_000 }
+    );
+    const parsed = JSON.parse(stdout || '{}') as {
+      format?: { duration?: string };
+      streams?: Array<{ codec_type?: string; tags?: { language?: string } }>;
+    };
+    if (!probedDuration && parsed.format?.duration) {
+      probedDuration = Math.max(0, Number(parsed.format.duration) || 0);
+    }
+    const audioStream = (parsed.streams || []).find((s) => s.codec_type === 'audio');
+    streamTagLanguage = normalizeLangTag(audioStream?.tags?.language);
+  } catch {
+    // non-fatal
+  }
+
+  const hintLang = normalizeLangTag(options.hintLanguage) || streamTagLanguage;
+
+  if (fs.existsSync(KIWA_STT_PYTHON)) {
+    const work = getWorkDir('subs_local');
+    const wavPath = path.join(work, `lang_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.wav`);
+    try {
+      const scanDur = Math.min(48, Math.max(12, durationSec || probedDuration || 36));
+      const ffArgs = ['-y', '-hide_banner', '-loglevel', 'error'];
+      if (startSec > 0) ffArgs.push('-ss', startSec.toFixed(2));
+      ffArgs.push('-i', mediaPath, '-t', scanDur.toFixed(2), '-vn', '-ac', '1', '-ar', '16000', wavPath);
+      await execFileAsync(FFMPEG, ffArgs, { timeout: 25_000 });
+
+      if (fs.existsSync(wavPath)) {
+        const pyDetect = `
+import json, sys, numpy as np
+import mlx.core as mx
+from mlx_whisper.audio import load_audio, log_mel_spectrogram, pad_or_trim, N_SAMPLES
+from mlx_whisper.load_models import load_model
+
+wav_path = sys.argv[1]
+audio = load_audio(wav_path)
+total_samples = len(audio)
+model = load_model("mlx-community/whisper-small-mlx")
+
+# Sample up to 3 speech-active windows (prefer high RMS energy windows, skipping intro noise)
+win_len = min(N_SAMPLES, max(16000 * 10, total_samples))
+candidates = [0]
+if total_samples > N_SAMPLES:
+    candidates.extend([int(total_samples * 0.35), max(0, total_samples - N_SAMPLES)])
+elif total_samples > 16000 * 12:
+    candidates.extend([max(0, total_samples // 3), max(0, int(total_samples * 0.65))])
+
+votes = {}
+weighted = {}
+samples_checked = 0
+for offset in candidates[:3]:
+    chunk = audio[offset : offset + N_SAMPLES]
+    rms = float(np.sqrt(np.mean(chunk ** 2))) if len(chunk) > 0 else 0.0
+    if rms < 0.002 and total_samples > N_SAMPLES:
+        continue
+    chunk_pad = pad_or_trim(chunk)
+    mel = log_mel_spectrogram(chunk_pad, n_mels=model.dims.n_mels)
+    if mel.shape[0] > model.dims.n_audio_ctx * 2:
+        mel = mel[: model.dims.n_audio_ctx * 2]
+    features = model.encoder(mel[None])
+    # Decode single SOT language token logits
+    sot = 50258
+    logits = model.decoder(mx.array([[sot]]), features)[0][0, 0]
+    # Mask non-language tokens (Whisper multilingual languages are tokens 50259..50357)
+    probs = mx.softmax(logits, axis=-1)
+    top_idx = int(mx.argmax(probs[50259:50358]).item()) + 50259
+    top_prob = float(probs[top_idx].item())
+    # Also read decoder tokenizer language map if available
+    from mlx_whisper.tokenizer import get_tokenizer
+    tok = get_tokenizer(multilingual=True)
+    best_lang = "en"
+    best_p = 0.0
+    all_lang_tokens = tok.all_language_tokens
+    all_lang_codes = tok.all_language_codes
+    top_langs = []
+    for code, tid in zip(all_lang_codes, all_lang_tokens):
+        p = float(probs[tid].item())
+        top_langs.append((code, p))
+        if p > best_p:
+            best_p = p
+            best_lang = code
+    weighted[best_lang] = weighted.get(best_lang, 0.0) + best_p
+    votes[best_lang] = votes.get(best_lang, 0) + 1
+    samples_checked += 1
+
+ranked = sorted(weighted.items(), key=lambda x: x[1], reverse=True)
+top_lang = ranked[0][0] if ranked else "en"
+avg_conf = (ranked[0][1] / max(1, samples_checked)) if ranked else 0.5
+print(json.dumps({"language": top_lang, "confidence": round(avg_conf, 3), "votes": votes}))
+`;
+        const { stdout } = await execFileAsync(KIWA_STT_PYTHON, ['-c', pyDetect, wavPath], {
+          timeout: 45_000,
+          maxBuffer: 2 * 1024 * 1024,
+        });
+        const line = stdout.trim().split('\n').pop() || '{}';
+        const parsed = JSON.parse(line) as {
+          language?: string;
+          confidence?: number;
+          votes?: Record<string, number>;
+        };
+        const rawLang = normalizeLangTag(parsed.language);
+        const conf = Number(parsed.confidence || 0);
+        const votes = parsed.votes || {};
+
+        if (rawLang) {
+          // Guard against single-frame foreign hallucinations (e.g., Arabic/German on noisy English clips):
+          // if audio stream explicitly declares English (or hint is en) and Whisper confidence isn't overwhelmingly strong + unanimous, lock to hintLang.
+          if (hintLang === 'en' && rawLang !== 'en' && conf < 0.78) {
+            return {
+              language: 'en',
+              confidence: Math.max(0.75, 1 - conf),
+              votes,
+              streamTagLanguage,
+              method: 'stream-tag',
+            };
+          }
+          // Reject isolated low-confidence Arabic hallucination unless genuinely consistent across speech chunks
+          if (rawLang === 'ar' && conf < 0.8 && (votes.ar || 0) < 2) {
+            const fallbackLang = hintLang || 'en';
+            return {
+              language: fallbackLang,
+              confidence: 0.7,
+              votes,
+              streamTagLanguage,
+              method: 'fallback-en',
+            };
+          }
+          return {
+            language: rawLang,
+            confidence: conf,
+            votes,
+            streamTagLanguage,
+            method: 'whisper-multi-window',
+          };
+        }
+      }
+    } catch {
+      // Fall through to streamTag / hint cleanly
+    } finally {
+      try {
+        if (fs.existsSync(wavPath)) fs.unlinkSync(wavPath);
+      } catch {}
+    }
+  }
+
+  if (hintLang) {
+    return { language: hintLang, confidence: 0.8, votes: { [hintLang]: 1 }, streamTagLanguage, method: 'stream-tag' };
+  }
+  return { language: 'en', confidence: 0.5, votes: { en: 1 }, streamTagLanguage, method: 'fallback-en' };
 }
 
 function applyScriptModeToSegments(
@@ -194,8 +401,10 @@ export async function extractTranscriptFromAudioRange(
     }
   }
 
-  // 1.5. Local Apple Silicon mlx-whisper word-level STT (ports opus-pro/reelmakeeasy stt.py)
+  // 1.5. Local Apple Silicon mlx-whisper word-level STT with pre-checked spoken language lock
   if (fs.existsSync(KIWA_STT_PYTHON)) {
+    const spokenCheck = await detectSpokenLanguageFromAudio(mediaPath, startSec, durationSec, options);
+    const lockedLang = spokenCheck.language || 'en';
     const wavPath = path.join(work, `stt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.wav`);
     try {
       const ffArgs = ['-y', '-hide_banner', '-loglevel', 'error'];
@@ -206,14 +415,14 @@ export async function extractTranscriptFromAudioRange(
 
       await execFileAsync(FFMPEG, ffArgs, { timeout: 35_000 });
       if (fs.existsSync(wavPath)) {
-        const reqLang = options.language && options.language !== 'auto' ? options.language : '';
-        const whisperRepo =
-          reqLang === 'en'
-            ? 'mlx-community/whisper-base.en-mlx'
-            : 'mlx-community/whisper-small-mlx';
-        const pyScript = `
+        const runWhisperLocked = async (langToUse: string) => {
+          const whisperRepo =
+            langToUse === 'en'
+              ? 'mlx-community/whisper-base.en-mlx'
+              : 'mlx-community/whisper-small-mlx';
+          const pyScript = `
 import json, sys, mlx_whisper
-req_lang = sys.argv[3] or None
+req_lang = sys.argv[3] or "en"
 repo = sys.argv[4]
 try:
     res = mlx_whisper.transcribe(
@@ -227,6 +436,7 @@ except Exception:
     res = mlx_whisper.transcribe(
         sys.argv[1],
         path_or_hf_repo="mlx-community/whisper-base.en-mlx",
+        language="en",
         word_timestamps=True,
         condition_on_previous_text=False,
     )
@@ -252,24 +462,39 @@ for seg in (res.get("segments") or []):
         "endSec": round(float(seg.get("end", 0.0)) + offset, 2),
         "words": words,
     })
-print(json.dumps({"language": res.get("language") or "en", "segments": segs}))
+print(json.dumps({"language": res.get("language") or req_lang, "segments": segs}))
 `;
-        const { stdout } = await execFileAsync(
-          KIWA_STT_PYTHON,
-          ['-c', pyScript, wavPath, String(startSec), reqLang, whisperRepo],
-          {
-            timeout: 120_000,
-            maxBuffer: 8 * 1024 * 1024,
-          }
-        );
-        const line = stdout.trim().split('\n').pop() || '{}';
-        const parsedOut = JSON.parse(line) as { language?: string; segments?: TimedSegment[] };
-        const segments = Array.isArray(parsedOut.segments) ? parsedOut.segments : [];
-        if (segments.length > 0) {
-          const normalizedSegs = applyScriptModeToSegments(segments, options.scriptMode);
+          const { stdout } = await execFileAsync(
+            KIWA_STT_PYTHON,
+            ['-c', pyScript, wavPath, String(startSec), langToUse, whisperRepo],
+            {
+              timeout: 120_000,
+              maxBuffer: 8 * 1024 * 1024,
+            }
+          );
+          const line = stdout.trim().split('\n').pop() || '{}';
+          const parsedOut = JSON.parse(line) as { language?: string; segments?: TimedSegment[] };
+          return {
+            language: parsedOut.language || langToUse,
+            segments: Array.isArray(parsedOut.segments) ? parsedOut.segments : [],
+          };
+        };
+
+        let result = await runWhisperLocked(lockedLang);
+        const rawCombined = result.segments.map((s) => s.text).join(' ').trim();
+        const dotHallucination = /^[\s.,!?…]+$/.test(rawCombined);
+        const unexpectedArabic = lockedLang !== 'ar' && /[\u0600-\u06FF]/.test(rawCombined);
+        if ((dotHallucination || unexpectedArabic) && lockedLang !== 'en') {
+          result = await runWhisperLocked('en');
+        } else if (dotHallucination || unexpectedArabic) {
+          result = await runWhisperLocked('en');
+        }
+
+        if (result.segments.length > 0) {
+          const normalizedSegs = applyScriptModeToSegments(result.segments, options.scriptMode);
           return {
             source: 'embedded-sub',
-            language: parsedOut.language || reqLang || 'en',
+            language: result.language || lockedLang,
             segments: normalizedSegs,
             fullText: normalizedSegs.map((s) => s.text).join(' '),
           };

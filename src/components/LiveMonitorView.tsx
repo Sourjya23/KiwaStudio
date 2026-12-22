@@ -392,24 +392,24 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
     }
   }, [activeStreamer?.streamUrl, activeStreamer?.embedUrl]);
 
-  // Recording elapsed timer (strictly capped at maxClipDurationSec <= 120s)
+  // Recording elapsed timer (up to 600s safety limit)
   useEffect(() => {
     if (!isRecording) {
       setRecordingSec(0);
       return;
     }
-    const maxCap = Math.min(120, Math.max(10, config.maxClipDurationSec));
+    const maxCap = 600;
     const timer = window.setInterval(() => {
       const elapsed = Math.floor((Date.now() - recordStartTsRef.current) / 1000);
       if (elapsed >= maxCap) {
-        stopAndFinalizeClip(`Clip (${maxCap}s cap)`);
+        stopAndFinalizeClip('Recorded Clip');
       } else {
         setRecordingSec(elapsed);
       }
     }, 250);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording, config.maxClipDurationSec]);
+  }, [isRecording]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -877,23 +877,19 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
     return () => window.clearInterval(interval);
   }, [isScannerRunning, scanAndCaptureMoment]);
 
-  // Flow Step 5 & 6: Confirm -> Discover Real Stream Moments -> Cut First Clip MP4
+  // Flow Step 5 & 6: Confirm -> Find Best Moments -> Cut First Real Clip
   const handleConfirmEngineConfig = async () => {
     if (!requireAuthForClipAction()) return;
-    const targetBucket: 'under30' | '30to60' | '60to120' =
-      engineConfigDuration <= 30 ? 'under30' : engineConfigDuration <= 60 ? '30to60' : '60to120';
 
     onUpdateConfig({
-      maxClipDurationSec: engineConfigDuration,
       triggerThreshold99: engineConfigThreshold,
       autoClipEnabled: true,
-      targetLengthBucket: targetBucket,
     });
     setShowEngineConfigModal(false);
     setIsScannerRunning(true);
-    setScannerCurrentStatus('Analyzing real stream moments & extracting top MP4 clip…');
+    setScannerCurrentStatus('Finding the best moments & cutting your first clip…');
     onNotify(
-      'Clipping Engine Armed! Scanning stream with unconstrained auto length and cutting your first real clip.'
+      'Started! Watching your video and picking each clip length automatically.'
     );
 
     let discoveredTotalSec = scannerTotalSec;
@@ -1206,8 +1202,8 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
       setIsRecording(true);
       onNotify(
         triggerLabel
-          ? `${triggerLabel} — recording ${w}×${h} @ ${captureMeta.fps}fps…`
-          : `Recording ${w}×${h} @ ${captureMeta.fps}fps clip (max ${Math.min(120, config.maxClipDurationSec)}s)…`
+          ? `${triggerLabel} — recording video…`
+          : `Recording video at ${w}×${h}…`
       );
     } catch (err) {
       setCaptureError(
@@ -1224,7 +1220,7 @@ export const LiveMonitorView: React.FC<LiveMonitorViewProps> = ({
     }
     const elapsed = Math.max(
       2,
-      Math.min(120, Math.round((Date.now() - recordStartTsRef.current) / 1000) || recordingSec || 5)
+      Math.min(600, Math.round((Date.now() - recordStartTsRef.current) / 1000) || recordingSec || 5)
     );
     const activeTpl = templates.find((t) => t.id === config.defaultTemplateId) ?? templates[0];
     const thumb = captureVideoThumbnail();

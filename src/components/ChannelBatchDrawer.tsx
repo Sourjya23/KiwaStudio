@@ -145,7 +145,7 @@ export const ChannelBatchDrawer: React.FC<ChannelBatchDrawerProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <FolderSearch className="w-4 h-4" />
-          <span className="font-display text-sm">Channel VOD Browser &amp; Overnight Batch Queue</span>
+          <span className="font-display text-sm">Browse Channel Videos &amp; Queue</span>
           {batchQueue.length > 0 && (
             <span className="px-2 py-0.5 text-[10.5px] font-mono-tabular font-black bg-[var(--yellow)] border border-[var(--ink)]">
               {batchQueue.filter((b) => b.status === 'done').length}/{batchQueue.length} Done
@@ -157,7 +157,7 @@ export const ChannelBatchDrawer: React.FC<ChannelBatchDrawerProps> = ({
           onClick={() => setOpen((v) => !v)}
           className="kiwa-btn kiwa-btn-white px-3 py-1 text-xs font-extrabold"
         >
-          {open ? 'Hide Browser' : 'Browse Channel VODs'}
+          {open ? 'Hide Videos' : 'Browse Channel Videos'}
         </button>
       </div>
 
@@ -176,7 +176,7 @@ export const ChannelBatchDrawer: React.FC<ChannelBatchDrawerProps> = ({
               disabled={loadingVods}
               className="kiwa-btn kiwa-btn-yellow px-3.5 py-1.5 text-xs font-black"
             >
-              {loadingVods ? 'Loading VODs…' : 'Fetch Channel VODs'}
+              {loadingVods ? 'Loading Videos…' : 'Load Channel Videos'}
             </button>
           </form>
 

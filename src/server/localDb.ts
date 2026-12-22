@@ -96,8 +96,8 @@ export interface AuthSession {
   rememberMe?: boolean;
 }
 
-export type PlanTier = 'free' | 'plan_899' | 'plan_1999' | 'plan_3999' | 'creator';
-export type CreditPackId = 'plan_899' | 'plan_1999' | 'plan_3999';
+export type PlanTier = 'free' | 'plan_899' | 'plan_1999' | 'plan_2500' | 'plan_3999' | 'creator';
+export type CreditPackId = 'plan_899' | 'plan_2500' | 'plan_1999' | 'plan_3999';
 export type EditingAccessLevel = 'basic' | 'standard' | 'pro' | 'full';
 
 export interface PricingPlanSpec {
@@ -111,7 +111,7 @@ export interface PricingPlanSpec {
   editingAccess: EditingAccessLevel;
   editingLabel: string;
   exportLimit: number;
-  socialAccountsLimit: 1 | 3 | 7;
+  socialAccountsLimit: 1 | 3 | 5 | 7;
   bundleAudioLimit: number;
   tagline: string;
   popular?: boolean;
@@ -120,55 +120,40 @@ export interface PricingPlanSpec {
 export const PRICING_PLANS: PricingPlanSpec[] = [
   {
     id: 'plan_899',
-    name: 'Starter Plan',
+    name: 'Starter',
     badge: 'STARTER',
     amountInr: 899,
     amountMinor: 89900,
-    credits: 110,
-    clipMinutes: 55,
+    credits: 150,
+    clipMinutes: 150,
     editingAccess: 'standard',
-    editingLabel: 'Standard Editing (Reframe, Fonts & Sync)',
-    exportLimit: 20,
-    socialAccountsLimit: 1,
-    bundleAudioLimit: 20,
-    tagline: 'Solo creator starter tier',
-  },
-  {
-    id: 'plan_1999',
-    name: 'Growth Plan',
-    badge: 'POPULAR',
-    amountInr: 1999,
-    amountMinor: 199900,
-    credits: 250,
-    clipMinutes: 125,
-    editingAccess: 'pro',
-    editingLabel: 'Pro Editing (+ Cold-Open, Bleep & Polish)',
+    editingLabel: 'Powerful Editor, 1 Brand Kit & AI Captions',
     exportLimit: 60,
     socialAccountsLimit: 3,
-    bundleAudioLimit: 60,
-    tagline: 'Multi-platform daily Reels & Shorts',
-    popular: true,
+    bundleAudioLimit: 50,
+    tagline: '₹899/mo or $10/mo · 150 credits (1 credit = 1 min)',
   },
   {
-    id: 'plan_3999',
-    name: 'Scale Plan',
-    badge: 'SCALE 520 CR',
-    amountInr: 3999,
-    amountMinor: 399900,
-    credits: 520,
-    clipMinutes: 260,
+    id: 'plan_2500',
+    name: 'Pro',
+    badge: 'PRO',
+    amountInr: 2500,
+    amountMinor: 250000,
+    credits: 400,
+    clipMinutes: 400,
     editingAccess: 'full',
-    editingLabel: 'Full Studio (Quad-Cam, Alpha Chat, XML & Script)',
-    exportLimit: 150,
-    socialAccountsLimit: 7,
+    editingLabel: 'Full Studio (Premiere/DaVinci, Custom Fonts, Viral Hook & BYOK Cover)',
+    exportLimit: 200,
+    socialAccountsLimit: 5,
     bundleAudioLimit: 150,
-    tagline: 'High-volume studio & 7-account agency workflow',
+    tagline: '₹2,500/mo or $25/mo · 400 credits (1-mo rollover)',
+    popular: true,
   },
 ];
 
-export const FREE_STARTING_CREDITS = 10; // 1 credit = 0.5 min -> 5.0 min free clipping
+export const FREE_STARTING_CREDITS = 5; // 1 credit = 1 min -> 5.0 min free clipping
 export const FREE_EXPORT_LIMIT = 1; // Free users get 1 export only
-export const SECONDS_PER_CREDIT = 30; // 0.5 minutes
+export const SECONDS_PER_CREDIT = 60; // 1.0 minute per credit
 
 const EDITING_RANK: Record<EditingAccessLevel, number> = {
   basic: 0,
@@ -438,7 +423,7 @@ export interface PublicAuthState {
 }
 
 export interface PublicPlanState {
-  tier: 'free' | 'plan_899' | 'plan_1999' | 'plan_3999' | 'unlimited';
+  tier: 'free' | 'plan_899' | 'plan_1999' | 'plan_2500' | 'plan_3999' | 'unlimited';
   isUnlimited: boolean;
   creditsTotal: number;
   creditsUsed: number;

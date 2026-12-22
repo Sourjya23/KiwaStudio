@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUp,
   Check,
   ChevronRight,
   Globe,
+  Info,
   Menu,
   Moon,
   Plus,
@@ -15,12 +16,12 @@ import {
 import type { WorkspaceView } from '../types';
 import { FooterDotWordmarkCanvas, HeroHalftoneCanvas } from './HalftoneCanvas';
 import { KiwaLogoMark } from './KiwaIcons';
-import { ShowcaseSection } from './ShowcaseSection';
 import { HeroCoverStack } from './HeroCoverStack';
-import { BeforeAfterSlider } from './BeforeAfterSlider';
-import { CaptionStylePreviewer } from './CaptionStylePreviewer';
-import { InteractiveWorkflowDeck } from './InteractiveWorkflowDeck';
-import { MultilingualDemo } from './MultilingualDemo';
+const ShowcaseSection = lazy(() => import('./ShowcaseSection').then((m) => ({ default: m.ShowcaseSection })));
+const BeforeAfterSlider = lazy(() => import('./BeforeAfterSlider').then((m) => ({ default: m.BeforeAfterSlider })));
+const CaptionStylePreviewer = lazy(() => import('./CaptionStylePreviewer').then((m) => ({ default: m.CaptionStylePreviewer })));
+const InteractiveWorkflowDeck = lazy(() => import('./InteractiveWorkflowDeck').then((m) => ({ default: m.InteractiveWorkflowDeck })));
+const MultilingualDemo = lazy(() => import('./MultilingualDemo').then((m) => ({ default: m.MultilingualDemo })));
 import '../styles/landing.css';
 
 interface LandingPageProps {
@@ -188,43 +189,29 @@ const CREATOR_QUOTES_BOTTOM = [
   },
 ];
 
-const PRO_PLANS = [
-  {
-    id: 'plan_899',
-    label: 'Starter',
-    price: '₹899',
-    term: '110 credits · 55 minutes of clipping',
-    bullets: [
-      '20 clean vertical & split exports',
-      '1 social account 1-click posting',
-      '20 Reels covers & caption bundles',
-      'Standard reframing & hook tools',
-    ],
-  },
-  {
-    id: 'plan_1999',
-    label: 'Growth',
-    price: '₹1,999',
-    term: '250 credits · 125 minutes of clipping',
-    bullets: [
-      '60 clean vertical & split exports',
-      '3 social accounts 1-click posting',
-      '60 Reels covers, copy & polish runs',
-      'Loop-hook booster & silence cutter',
-    ],
-  },
-  {
-    id: 'plan_3999',
-    label: 'Scale',
-    price: '₹3,999',
-    term: '520 credits · 260 minutes of clipping',
-    bullets: [
-      '150 clean vertical & split exports',
-      '7 social accounts 1-click posting',
-      '150 Reels covers, copy & polish runs',
-      'Full editing suite & NLE XML handoff',
-    ],
-  },
+const FREE_PLAN_FEATURES = [
+  '5 minutes of clipping',
+  '1 export',
+  'Basic Trim & subtitle adding',
+] as const;
+
+const STARTER_PLAN_FEATURES = [
+  'AI clipping with Virality Score',
+  'AI animated captions in 20+ languages',
+  'Auto post to YouTube Shorts, TikTok, IG Reels, or download as Scheduled',
+  'Powerful editor',
+  '1 brand kit',
+  'Filler & silence removal',
+  'Remove Watermark',
+] as const;
+
+const PRO_PLAN_FEATURES = [
+  'Export to Adobe Premiere Pro & DaVinci Resolve',
+  'Custom fonts',
+  'Speech enhancement',
+  'Viral Hook',
+  'Multiple aspect ratios (9:16, 1:1, 16:9)',
+  'Shorts Cover (BYOK)',
 ] as const;
 
 const FAQ_GROUPS = [
@@ -263,11 +250,11 @@ const FAQ_GROUPS = [
     items: [
       {
         q: 'What do I get for free vs paid plans?',
-        a: 'Every new account starts free with 10 credits (5 minutes of clipping, 0.5 min per credit) and 1 clean export. Paid packs (₹899, ₹1,999, ₹3,999) unlock up to 520 credits, extra exports, 1/3/7 social accounts, and cover bundles via instant UPI QR.',
+        a: 'Every new account starts free with 5 minutes of clipping (1 credit = 1 minute), 1 export, and Basic Trim & subtitle adding. Starter (₹899 / $10) includes 150 credits/month, and Pro (₹2,500 / $25) includes 400 credits/month with 1-month rollover.',
       },
       {
         q: 'Can I open the cuts in Premiere or Final Cut later?',
-        a: 'Yes. Alongside ready-to-post MP4s and 4K covers, you can download .SRT subtitles, .ASS files, Final Cut FCPXML, and Premiere XML.',
+        a: 'Yes. Alongside ready-to-post MP4 videos and covers, you can download .SRT subtitle files and Premiere or Final Cut project files.',
       },
     ],
   },
@@ -301,7 +288,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
   const isLocalhost =
     typeof window !== 'undefined' &&
     (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
-  const [selectedProIdx, setSelectedProIdx] = useState(1); // Default Growth ₹1,999
+  const [currency, setCurrency] = useState<'INR' | 'USD'>('INR');
   const [openFaqKey, setOpenFaqKey] = useState<string>('0-0');
   const [filmIdx, setFilmIdx] = useState(0);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -345,7 +332,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
 
   const visibleStyles =
     activeStyleFilter === 'all' ? STYLE_CARDS : STYLE_CARDS.filter((c) => c.cat === activeStyleFilter);
-  const activePro = PRO_PLANS[selectedProIdx];
   const activeFilm = BRAND_FILM_SCENES[filmIdx];
 
   return (
@@ -589,7 +575,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
             <span className="block text-[#ff4f18]">Just your link.</span>
           </h2>
           <p className="text-[15px] sm:text-[17px] text-[var(--lv-muted)] leading-relaxed">
-            Skip scrubbing hours of VODs and stitching captions by hand. One link produces ready-to-post shorts.
+            Stop watching hours of long videos and typing captions by hand. One link makes ready-to-post shorts.
           </p>
         </div>
 
@@ -809,31 +795,49 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {visibleStyles.map((card) => (
             <button
               key={card.id}
               type="button"
               onClick={() => setPreviewStyleCard(card)}
-              className="group text-left lv-card overflow-hidden p-5 flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-1 cursor-pointer"
+              className="group text-left lv-morph-surface p-[7px] flex flex-col justify-between gap-2 transition-all duration-300 hover:-translate-y-1 cursor-pointer"
             >
               <div
-                className={`relative rounded-xl border border-[var(--lv-border)] ${card.bg} h-[168px] overflow-hidden flex items-center justify-center`}
+                className={`relative rounded-[15px] border border-[var(--lv-border)] ${card.bg} h-[200px] overflow-hidden flex items-center justify-center`}
               >
                 <video
                   src={encodeURI(card.videoUrl)}
-                  autoPlay
                   muted
                   loop
                   playsInline
                   preload="metadata"
-                  className="w-full h-full object-cover"
+                  onMouseEnter={(e) => {
+                    e.currentTarget.play().catch(() => {});
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.pause();
+                  }}
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                 />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/25"
+                />
+                <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-white/15 backdrop-blur-md border border-white/30 px-2.5 py-0.5 text-[10px] font-semibold text-white uppercase tracking-wider">
+                  {card.cat}
+                </span>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[15.5px] font-semibold text-[var(--lv-fg)]">{card.title}</span>
-                <ArrowRight className="w-4 h-4 text-[var(--lv-muted)] group-hover:text-[#ff4f18] transition-colors shrink-0" />
+              <div className="px-3 pt-2 pb-2.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[16px] font-semibold text-[var(--lv-fg)] truncate">{card.title}</div>
+                  <div className="text-[11.5px] text-[var(--lv-muted)] truncate mt-0.5">{card.sample}</div>
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[var(--lv-card-2)] group-hover:bg-[#ff4f18] border border-[var(--lv-border)] group-hover:border-[#ff4f18] px-3 py-1.5 text-[11.5px] font-semibold text-[var(--lv-fg)] group-hover:text-white transition-colors">
+                  <span>Preview</span>
+                  <ArrowRight className="w-3 h-3" />
+                </span>
               </div>
             </button>
           ))}
@@ -843,11 +847,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
       {/* =====================================================================
           5B. INTERACTIVE SHOWCASE & DEMOS (Phases #2–#6)
       ===================================================================== */}
-      <InteractiveWorkflowDeck />
-      <CaptionStylePreviewer />
-      <MultilingualDemo />
-      <BeforeAfterSlider />
-      <ShowcaseSection />
+      <Suspense fallback={null}>
+        <InteractiveWorkflowDeck />
+        <CaptionStylePreviewer />
+        <MultilingualDemo />
+        <BeforeAfterSlider />
+        <ShowcaseSection />
+      </Suspense>
 
       {/* =====================================================================
           6. HUMAN CREATOR SOCIAL PROOF MARQUEE
@@ -892,94 +898,159 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
       </section>
 
       {/* =====================================================================
-          7. CLEAN 2-CARD PRICING (#pricing — LaunchVideo Generous Breathing Room)
+          7. CLEAN 3-CARD PRICING (#pricing — Free, Starter, Pro)
       ===================================================================== */}
-      <section id="pricing" className="py-24 px-4 sm:px-6 max-w-[960px] mx-auto space-y-12">
-        <div className="text-center space-y-3 max-w-[680px] mx-auto">
-          <h2 className="lv-h2">
-            <span className="block text-[var(--lv-fg)]">Make it yours.</span>
-            <span className="block text-[var(--lv-muted)]">Start free. Scale when ready.</span>
-          </h2>
+      <section id="pricing" className="py-24 px-4 sm:px-6 max-w-[1120px] mx-auto space-y-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <h2 className="lv-h2">
+              <span className="block text-[var(--lv-fg)]">Pricing.</span>
+              <span className="block text-[var(--lv-muted)]">1 credit = 1 minute of clipping.</span>
+            </h2>
+          </div>
+          <label className="inline-flex items-center gap-2 text-[13px] text-[var(--lv-muted)]">
+            <span>Currency:</span>
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value as 'INR' | 'USD')}
+              aria-label="Select payment currency"
+              className="h-9 rounded-full border border-[var(--lv-border)] bg-[var(--lv-surface)] px-3.5 text-[13px] font-medium text-[var(--lv-fg)] outline-none cursor-pointer"
+            >
+              <option value="INR">INR (₹)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </label>
         </div>
 
-        <div className="grid gap-5 text-left md:grid-cols-2">
-          {/* Card 1: Free Starter */}
-          <div className="rounded-[28px] border border-[var(--lv-border)] bg-[var(--lv-card)] p-6 sm:p-8 flex flex-col justify-between">
+        <div className="grid gap-6 text-left md:grid-cols-3">
+          {/* Card 1: Free */}
+          <div className="lv-morph-surface p-6 sm:p-7 flex flex-col justify-between">
             <div>
-              <h3 className="text-[17px] font-semibold text-[var(--lv-fg)]">Free Starter</h3>
-              <div className="mt-4 lv-tabular text-[48px] font-semibold tracking-tight leading-none text-[var(--lv-fg)]">
-                ₹0
+              <h3 className="text-[17px] font-semibold text-[var(--lv-fg)]">Free</h3>
+              <div className="mt-4 lv-tabular text-[44px] font-semibold tracking-tight leading-none text-[var(--lv-fg)]">
+                {currency === 'INR' ? '₹0' : '$0'}
               </div>
-              <p className="mt-2 text-[14px] text-[var(--lv-muted)]">10 free credits · 1 export included</p>
 
-              <ul className="mt-6 border-t border-[var(--lv-border)] pt-6 space-y-3 text-[15px] text-[var(--lv-muted)]">
-                {[
-                  'Up to 5 minutes of stream clipping',
-                  'Vertical framing and subtitle editing',
-                  '1 clean video download included',
-                  'No card required to start',
-                ].map((b) => (
+              <ul className="mt-6 border-t border-[var(--lv-border)] pt-6 space-y-3 text-[14px] text-[var(--lv-muted)]">
+                {FREE_PLAN_FEATURES.map((b) => (
                   <li key={b} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-1" />
+                    <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-0.5" />
                     <span>{b}</span>
                   </li>
                 ))}
               </ul>
             </div>
-          </div>
 
-          {/* Card 2: Creator Plans (₹899 / ₹1,999 / ₹3,999 selector) */}
-          <div className="rounded-[28px] border border-[var(--lv-border)] bg-[var(--lv-card)] p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[17px] font-semibold text-[var(--lv-fg)]">Creator Pack</h3>
-                <div className="inline-flex rounded-full border border-[var(--lv-border)] bg-[var(--lv-bg)] p-0.5">
-                  {PRO_PLANS.map((p, idx) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setSelectedProIdx(idx)}
-                      className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
-                        selectedProIdx === idx
-                          ? 'bg-[#ff4f18] text-[#141517]'
-                          : 'text-[var(--lv-muted)] hover:text-[var(--lv-fg)]'
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 lv-tabular text-[48px] font-semibold tracking-tight leading-none text-[var(--lv-fg)]">
-                {activePro.price}
-              </div>
-              <p className="mt-2 text-[14px] text-[var(--lv-muted)]">{activePro.term}</p>
-
-              <ul className="mt-6 border-t border-[var(--lv-border)] pt-6 space-y-3 text-[15px] text-[var(--lv-muted)]">
-                {activePro.bullets.map((b) => (
-                  <li key={b} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-1" />
-                    <span>{b}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* Footer Control Row */}
-          <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-4 pt-2">
             <button
               type="button"
               onClick={() => onEnterDashboard('plan')}
-              className="lv-btn-primary h-11 rounded-full px-6 text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="mt-8 w-full h-10 rounded-full border border-[var(--lv-border)] text-[14px] font-semibold text-[var(--lv-fg)] hover:border-[#ff4f18] transition-colors cursor-pointer"
             >
-              <span>Start clipping</span>
-              <ChevronRight className="w-4 h-4" />
+              Start Free
             </button>
-            <p className="text-[12.5px] text-[var(--lv-muted)]">
-              1 credit = 0.5 minutes of stream clipping · Activate instantly via UPI QR.
-            </p>
+          </div>
+
+          {/* Card 2: Starter */}
+          <div className="lv-morph-surface p-6 sm:p-7 flex flex-col justify-between border-[#ff4f18]/35">
+            <div>
+              <h3 className="text-[17px] font-semibold text-[var(--lv-fg)]">Starter</h3>
+              <div className="mt-4 lv-tabular text-[44px] font-semibold tracking-tight leading-none text-[var(--lv-fg)]">
+                {currency === 'INR' ? '₹899' : '$10'}
+                <span className="text-[14px] font-normal text-[var(--lv-muted)]">/mo</span>
+              </div>
+              <div className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--lv-fg)]">
+                <span>150 credits per month</span>
+                <span
+                  className="relative group inline-flex items-center cursor-help"
+                  tabIndex={0}
+                  aria-label="1 credit equals 1 minute of clipping"
+                >
+                  <Info className="w-3.5 h-3.5 text-[var(--lv-muted)]" />
+                  <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-max max-w-[210px] rounded-md bg-[#141517] border border-white/15 px-2.5 py-1.5 text-[12px] font-normal text-white opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity z-20 shadow-lg">
+                    1 credit = 1 minute of clipping
+                  </span>
+                </span>
+              </div>
+
+              <ul className="mt-5 border-t border-[var(--lv-border)] pt-5 space-y-2.5 text-[14px] text-[var(--lv-muted)]">
+                {STARTER_PLAN_FEATURES.map((b) => (
+                  <li key={b} className="flex items-start gap-2.5">
+                    <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-0.5" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onEnterDashboard('plan')}
+              className="mt-8 w-full lv-btn-primary h-10 rounded-full text-[14px] font-semibold cursor-pointer"
+            >
+              Choose Starter
+            </button>
+          </div>
+
+          {/* Card 3: Pro */}
+          <div className="lv-morph-surface p-6 sm:p-7 flex flex-col justify-between">
+            <div>
+              <h3 className="text-[17px] font-semibold text-[var(--lv-fg)]">Pro</h3>
+              <div className="mt-4 lv-tabular text-[44px] font-semibold tracking-tight leading-none text-[var(--lv-fg)]">
+                {currency === 'INR' ? '₹2,500' : '$25'}
+                <span className="text-[14px] font-normal text-[var(--lv-muted)]">/mo</span>
+              </div>
+              <div className="mt-3 space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--lv-fg)]">
+                  <span>400 credits per month</span>
+                  <span
+                    className="relative group inline-flex items-center cursor-help"
+                    tabIndex={0}
+                    aria-label="1 credit equals 1 minute of clipping"
+                  >
+                    <Info className="w-3.5 h-3.5 text-[var(--lv-muted)]" />
+                    <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-max max-w-[210px] rounded-md bg-[#141517] border border-white/15 px-2.5 py-1.5 text-[12px] font-normal text-white opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity z-20 shadow-lg">
+                      1 credit = 1 minute of clipping
+                    </span>
+                  </span>
+                </div>
+                <p className="text-[12px] text-[var(--lv-muted)]">(Unused credits roll over for 1 month)</p>
+              </div>
+
+              <div className="mt-4 space-y-2 text-[14px] text-[var(--lv-fg)] font-medium">
+                <div className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-0.5" />
+                  <span>Team workspace with 2 seats</span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-0.5" />
+                  <span>2 brand kits</span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-0.5" />
+                  <span>5 social account connections</span>
+                </div>
+              </div>
+
+              <p className="mt-4 pt-4 border-t border-[var(--lv-border)] text-[13px] font-semibold text-[var(--lv-fg)]">
+                Everything in Starter plan, plus:
+              </p>
+              <ul className="mt-2.5 space-y-2 text-[14px] text-[var(--lv-muted)]">
+                {PRO_PLAN_FEATURES.map((b) => (
+                  <li key={b} className="flex items-start gap-2.5">
+                    <Check className="w-4 h-4 text-[#ff4f18] shrink-0 mt-0.5" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onEnterDashboard('plan')}
+              className="mt-8 w-full lv-btn-primary h-10 rounded-full text-[14px] font-semibold cursor-pointer"
+            >
+              Choose Pro
+            </button>
           </div>
         </div>
       </section>
@@ -1050,7 +1121,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
           9. PRE-FOOTER CTA + INTERACTIVE DOTFIELD FOOTER WORDMARK
       ===================================================================== */}
       <section className="px-4 sm:px-6 pb-16 max-w-[1160px] mx-auto">
-        <div className="rounded-[28px] border border-[var(--lv-border)] bg-[var(--lv-card)] p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center overflow-hidden">
+        <div className="lv-morph-surface p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center overflow-hidden">
           <div className="lg:col-span-7 space-y-6">
             <h2 className="lv-h2 text-[var(--lv-fg)]">Your stream deserves shorts.</h2>
 
@@ -1138,7 +1209,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
               Post &amp; Schedule
             </button>
             <button type="button" onClick={() => onEnterDashboard('ops')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
-              R&amp;D Lab
+              App Health
             </button>
             <button type="button" onClick={() => onEnterDashboard('guide')} className="block text-[var(--lv-muted)] hover:text-[var(--lv-fg)]">
               How It Works
@@ -1192,39 +1263,39 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
 
       {previewStyleCard && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--lv-bg)]/75 backdrop-blur-lg p-4"
           onClick={() => setPreviewStyleCard(null)}
         >
           <div
-            className="relative w-full max-w-[860px] rounded-2xl border border-white/15 bg-[#121316] overflow-hidden shadow-2xl"
+            className="relative w-full max-w-[860px] rounded-[22px] border border-[var(--lv-border)] bg-[var(--lv-card)] overflow-hidden shadow-[0_32px_90px_-20px_rgba(0,0,0,0.65)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--lv-border)]">
               <div className="flex items-center gap-2.5">
-                <span className="text-sm font-semibold text-white">{previewStyleCard.title}</span>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-white/75">
+                <span className="text-sm font-semibold text-[var(--lv-fg)]">{previewStyleCard.title}</span>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full border border-[var(--lv-border)] bg-[var(--lv-card-2)] text-[var(--lv-muted)]">
                   {previewStyleCard.sample}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewStyleCard(null)}
-                className="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="text-xs px-3 py-1 rounded-full border border-[var(--lv-border)] bg-[var(--lv-card-2)] hover:border-[#ff4f18] text-[var(--lv-fg)] cursor-pointer transition-colors"
               >
                 Close
               </button>
             </div>
-            <div className="bg-black">
+            <div className="bg-[var(--lv-card-2)] aspect-video overflow-hidden">
               <video
                 src={encodeURI(previewStyleCard.videoUrl)}
                 controls
                 autoPlay
                 playsInline
-                className="w-full max-h-[68vh] object-contain"
+                className="w-full h-full object-cover"
               />
             </div>
-            <div className="flex items-center justify-between px-5 py-3.5 border-t border-white/10 bg-[#16171b]">
-              <span className="text-xs text-[#8c93a3]">
+            <div className="flex items-center justify-between px-5 py-3.5 border-t border-[var(--lv-border)] bg-[var(--lv-card)]">
+              <span className="text-xs text-[var(--lv-muted)]">
                 Rendered with KiwaStudio · 30fps CFR + burned captions
               </span>
               <button

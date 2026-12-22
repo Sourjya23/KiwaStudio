@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
+  Check,
   Copy,
   Download,
   GitBranch,
   LayoutGrid,
   Loader2,
   MessageSquareText,
+  Pencil,
   Play,
   Rows,
   Scissors,
@@ -102,6 +104,13 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
     >
   >({});
   const [narrativeLoadingId, setNarrativeLoadingId] = useState<string | null>(null);
+  const [editingNarrativeId, setEditingNarrativeId] = useState<string | null>(null);
+  const [narrativeDraft, setNarrativeDraft] = useState<{
+    headlineCaption: string;
+    socialCaption: string;
+    hashtagsText: string;
+  }>({ headlineCaption: '', socialCaption: '', hashtagsText: '' });
+  const [showInlineSubEditor, setShowInlineSubEditor] = useState(false);
   const autoEnrichedIdsRef = useRef<Set<string>>(new Set());
 
   const runNarrativeCaption = async (c: ClipRecord) => {
@@ -356,9 +365,6 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
     const list = clips.filter((c) => {
       if (platformFilter !== 'all' && c.platform !== platformFilter) return false;
       if (verdictFilter !== 'all' && c.label !== verdictFilter) return false;
-      if (durationFilter === 'under30' && c.durationSec >= 30) return false;
-      if (durationFilter === '30to60' && (c.durationSec < 30 || c.durationSec > 60)) return false;
-      if (durationFilter === '60to120' && c.durationSec <= 60) return false;
       if (queuePreset === 'good' && c.label !== 'good') return false;
       if (queuePreset === 'bookmarked' && !c.isBookmarked) return false;
       if (queuePreset === 'expiring' && !c.expiresAt) return false;
@@ -387,15 +393,7 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
       if (effectiveSort === 'newest') return b.createdAt - a.createdAt;
       return b.viralityScore99 - a.viralityScore99;
     });
-  }, [clips, platformFilter, verdictFilter, durationFilter, queuePreset, signalTagFilter, searchQuery, sortMode]);
-
-  // Duration bucket groupings (Flow Step 8)
-  const under30Clips = useMemo(() => filteredClips.filter((c) => c.durationSec < 30), [filteredClips]);
-  const midClips = useMemo(
-    () => filteredClips.filter((c) => c.durationSec >= 30 && c.durationSec <= 60),
-    [filteredClips]
-  );
-  const longClips = useMemo(() => filteredClips.filter((c) => c.durationSec > 60), [filteredClips]);
+  }, [clips, platformFilter, verdictFilter, queuePreset, signalTagFilter, searchQuery, sortMode]);
 
   // Phase 4: Keyboard-First Triage (J/K or ↑/↓ select, Space play, A Good, B Bad, E Studio, X Trash)
   useEffect(() => {
@@ -546,27 +544,15 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
   };
 
   const getDurationBadge = (durationSec: number) => {
-    if (durationSec < 30) {
-      return {
-        label: `${durationSec}s · Quick Bite (<30s)`,
-        tierLabel: '⚡ Quick Bite (<30s)',
-        shortTier: '< 30s',
-        bg: 'bg-[var(--yellow)]',
-      };
-    }
-    if (durationSec <= 60) {
-      return {
-        label: `${durationSec}s · Short/Reel (30-60s)`,
-        tierLabel: '🔥 Short / Reel (30–60s)',
-        shortTier: '30–60s',
-        bg: 'bg-[var(--green)]',
-      };
-    }
+    const rounded = Math.max(1, Math.round(durationSec));
+    const mins = Math.floor(rounded / 60);
+    const secs = rounded % 60;
+    const shortTier = mins > 0 ? `${mins}m ${secs < 10 ? '0' : ''}${secs}s` : `${rounded}s`;
     return {
-      label: `${durationSec}s · Highlight (60-120s)`,
-      tierLabel: '🎬 Extended Highlight (60–120s)',
-      shortTier: '60–120s',
-      bg: 'bg-[var(--purple)]',
+      label: shortTier,
+      tierLabel: shortTier,
+      shortTier,
+      bg: 'bg-[var(--paper)]',
     };
   };
 
@@ -574,13 +560,6 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
     if (!activeClusterEventId) return [];
     return clips.filter((c) => c.eventId === activeClusterEventId);
   }, [clips, activeClusterEventId]);
-
-  const scoreStampColor = (score: number, uncertainty: number) => {
-    if (uncertainty >= 0.75) return 'bg-[var(--pink)]';
-    if (score >= 80) return 'bg-[var(--green)]';
-    if (score >= 55) return 'bg-[var(--yellow)]';
-    return 'bg-[var(--paper)]';
-  };
 
   const renderClipCard = (clip: ClipRecord, forceLayout?: CardLayoutMode) => {
     const durBadge = getDurationBadge(clip.durationSec);
@@ -640,17 +619,6 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                   <div className="w-12 h-12 rounded-full bg-[#ff4f18] shadow-[0_10px_24px_-6px_rgba(255,79,24,0.85)] flex items-center justify-center group-hover:scale-110 transition-all">
                     <Play className="w-5 h-5 fill-[#141517] text-[#141517] ml-0.5" />
                   </div>
-                </div>
-
-                {/* Corner 0-99 Score Pill */}
-                <div
-                  className={`absolute top-2.5 left-2.5 rounded-full border border-white/20 px-2.5 py-0.5 font-mono-tabular text-xs font-semibold ${scoreStampColor(
-                    clip.viralityScore99,
-                    clip.uncertaintyScore
-                  )}`}
-                >
-                  {clip.viralityScore99}
-                  <span className="text-[10px] font-medium opacity-75">/99</span>
                 </div>
 
                 {/* Bookmark / Pin button */}
@@ -828,17 +796,6 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                 </div>
               </div>
 
-              {/* Corner 0-99 Virality Score Pill */}
-              <div
-                className={`absolute top-2.5 left-2.5 rounded-full border border-white/20 px-2.5 py-0.5 font-mono-tabular text-xs font-semibold ${scoreStampColor(
-                  clip.viralityScore99,
-                  clip.uncertaintyScore
-                )}`}
-              >
-                {clip.viralityScore99}
-                <span className="text-[10px] font-medium opacity-75">/99</span>
-              </div>
-
               {/* Bookmark / Pin button */}
               <button
                 type="button"
@@ -974,8 +931,7 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
           {(platformFilter !== 'all' ||
             signalTagFilter !== 'all' ||
             queuePreset !== 'all' ||
-            verdictFilter !== 'all' ||
-            durationFilter !== 'all') && (
+            verdictFilter !== 'all') && (
             <button
               type="button"
               onClick={onResetFilters}
@@ -1002,10 +958,10 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
               <Sparkles className="w-3.5 h-3.5" />
               <span>
                 {batchHookProgress
-                  ? `Hook+Subs ${batchHookProgress}…`
+                  ? `Updating ${batchHookProgress}…`
                   : pendingHookClips.length > 0
-                    ? `Auto Hook + Captions (${pendingHookClips.length})`
-                    : `Refresh Hooks + Captions (${clips.length})`}
+                    ? `Add Opening Titles (${pendingHookClips.length})`
+                    : `Update Titles & Captions (${clips.length})`}
               </span>
             </button>
           )}
@@ -1016,7 +972,7 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
               disabled={batchCoverProgress !== null}
               className="kiwa-btn kiwa-btn-green px-3 py-1.5 text-xs"
             >
-              {batchCoverProgress ? `Covers ${batchCoverProgress}…` : `4K Covers (${clips.length})`}
+              {batchCoverProgress ? `Covers ${batchCoverProgress}…` : `Make Covers (${clips.length})`}
             </button>
           )}
           {trashedCount > 0 && onRestoreLastTrash && (
@@ -1025,13 +981,13 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
               onClick={onRestoreLastTrash}
               className="kiwa-btn kiwa-btn-yellow px-3 py-1.5 text-xs"
             >
-              Undo Trash ({trashedCount})
+              Undo Delete ({trashedCount})
             </button>
           )}
           {(
             [
-              { id: 'virality', label: 'Top Score' },
-              { id: 'newest', label: 'Newest' },
+              { id: 'virality', label: 'Best First' },
+              { id: 'newest', label: 'Newest First' },
             ] as const
           ).map((s) => (
             <button
@@ -1095,7 +1051,7 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                 <div className="min-w-0">
                   <p className="font-arcade font-extrabold text-sm truncate">{peer.title}</p>
                   <p className="font-mono-tabular text-[11px] text-[var(--muted)]">
-                    {peer.streamerName} · {peer.platform.toUpperCase()} · Score {peer.viralityScore99}/99
+                    {peer.streamerName} · {peer.platform.toUpperCase()}
                   </p>
                 </div>
                 <button
@@ -1111,7 +1067,7 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
         </div>
       )}
 
-      {/* Clip Card Sections (Separated cleanly without empty bracket boxes) */}
+      {/* Unified Clip Cards (No rigid 30/60/120s buckets) */}
       {filteredClips.length === 0 ? (
         <div className="kiwa-panel bg-white p-8 text-center space-y-3">
           <p className="font-display text-lg">
@@ -1122,33 +1078,6 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
               Show All Clips
             </button>
           )}
-        </div>
-      ) : durationFilter === 'all' ? (
-        <div className="space-y-6">
-          {[
-            { id: 'under30', label: 'QUICK BITES · < 30s', bg: 'bg-[var(--yellow)]', list: under30Clips },
-            { id: 'mid', label: 'SHORTS & REELS · 30–60s', bg: 'bg-[var(--green)]', list: midClips },
-            { id: 'long', label: 'HIGHLIGHTS · 60–120s', bg: 'bg-[var(--purple)]', list: longClips },
-          ]
-            .filter((grp) => grp.list.length > 0)
-            .map((grp) => (
-              <section key={grp.id} className="space-y-3">
-                <div className="flex items-center gap-2 border-b-2 border-[var(--ink)] pb-1.5">
-                  <span className={`font-arcade text-sm font-black ${grp.bg} px-2 py-0.5 border border-[var(--ink)]`}>
-                    {grp.label} ({grp.list.length})
-                  </span>
-                </div>
-                {cardLayout === 'horizontal' ? (
-                  <div className="space-y-4">
-                    {grp.list.map((clip) => renderClipCard(clip, 'horizontal'))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                    {grp.list.map((clip) => renderClipCard(clip, 'grid'))}
-                  </div>
-                )}
-              </section>
-            ))}
         </div>
       ) : cardLayout === 'horizontal' ? (
         <div className="space-y-4">
@@ -1203,11 +1132,15 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
           <div
             role="dialog"
             aria-modal="true"
-            className="kiwa-shell fixed inset-0 bg-black/85 z-[100] flex items-center justify-center p-4 backdrop-blur-sm"
-            onClick={() => setWatchModalClipId(null)}
+            className="kiwa-shell fixed inset-0 bg-[var(--paper)]/80 z-[100] flex items-center justify-center p-4 backdrop-blur-lg"
+            onClick={() => {
+              setShowInlineSubEditor(false);
+              setEditingNarrativeId(null);
+              setWatchModalClipId(null);
+            }}
           >
             <div
-              className="border border-[var(--line)] rounded-2xl bg-[var(--surface)] text-[var(--ink)] max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col"
+              className="border border-[var(--line)] rounded-2xl bg-[var(--surface)] text-[var(--ink)] max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Clean High-Contrast Modal Header matching Caption Style */}
@@ -1217,7 +1150,11 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setWatchModalClipId(null)}
+                  onClick={() => {
+                    setShowInlineSubEditor(false);
+                    setEditingNarrativeId(null);
+                    setWatchModalClipId(null);
+                  }}
                   className="kiwa-btn kiwa-btn-white px-3 py-1 text-xs font-bold shrink-0"
                 >
                   ✕ Close
@@ -1225,7 +1162,13 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
               </div>
 
               {/* Video Player */}
-              <div className="relative aspect-video bg-black w-full flex items-center justify-center overflow-hidden">
+              <div
+                className="relative bg-[var(--surface-2)] w-full flex items-center justify-center overflow-hidden shrink-0"
+                style={{
+                  aspectRatio: `${watchModalClip.width || 16} / ${watchModalClip.height || 9}`,
+                  maxHeight: '54vh',
+                }}
+              >
                 {isEmbedUrl(loadedBlobUrls[watchModalClip.id] || watchModalClip.videoUrl) ? (
                   <iframe
                     src={watchModalClip.videoUrl}
@@ -1238,56 +1181,197 @@ export const ReviewQueueView: React.FC<ReviewQueueViewProps> = ({
                     videoUrl={loadedBlobUrls[watchModalClip.id] || watchModalClip.videoUrl || ''}
                     captions={watchModalClip.captions}
                     captionStyle={watchModalClip.captionStyle}
+                    bgClassName="bg-[var(--surface-2)]"
+                    objectFit="cover"
                   />
                 )}
               </div>
 
-              {/* Synthesized Story Post Caption Bar (when generated) */}
+              {/* Synthesized Story Post Caption Bar (with direct inline editing after generation) */}
               {narrativeByClip[watchModalClip.id] && (
-                <div className="px-4 py-3 bg-[var(--paper-2)] border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="text-[11px] font-bold uppercase tracking-wide text-[#ff4f18]">
-                      {narrativeByClip[watchModalClip.id].toneLabel}
+                <div className="px-4 py-3 bg-[var(--paper-2)] border-t border-[var(--line)] space-y-2.5">
+                  {editingNarrativeId === watchModalClip.id ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-[#ff4f18]">
+                          Edit Generated Caption
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingNarrativeId(null)}
+                            className="kiwa-btn kiwa-btn-white px-2.5 py-1 text-xs font-bold"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const prev = narrativeByClip[watchModalClip.id];
+                              const nextTags = narrativeDraft.hashtagsText
+                                .split(/\s+/)
+                                .map((t) => t.trim())
+                                .filter(Boolean)
+                                .map((t) => (t.startsWith('#') ? t : `#${t}`));
+                              setNarrativeByClip((m) => ({
+                                ...m,
+                                [watchModalClip.id]: {
+                                  ...prev,
+                                  headlineCaption: narrativeDraft.headlineCaption.trim() || prev.headlineCaption,
+                                  socialCaption:
+                                    narrativeDraft.socialCaption.trim() ||
+                                    `${narrativeDraft.headlineCaption.trim()} ${nextTags.join(' ')}`.trim(),
+                                  hashtags: nextTags.length ? nextTags : prev.hashtags,
+                                },
+                              }));
+                              setEditingNarrativeId(null);
+                              onNotify('Saved your caption edits!');
+                            }}
+                            className="kiwa-btn kiwa-btn-green px-3 py-1 text-xs font-bold"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Save</span>
+                          </button>
+                        </div>
+                      </div>
+                      <input
+                        type="text"
+                        value={narrativeDraft.headlineCaption}
+                        onChange={(e) =>
+                          setNarrativeDraft((d) => ({ ...d, headlineCaption: e.target.value }))
+                        }
+                        placeholder="Headline caption..."
+                        className="w-full border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-3 py-1.5 text-sm font-bold text-[var(--ink)]"
+                      />
+                      <input
+                        type="text"
+                        value={narrativeDraft.hashtagsText}
+                        onChange={(e) =>
+                          setNarrativeDraft((d) => ({ ...d, hashtagsText: e.target.value }))
+                        }
+                        placeholder="#Hashtag1 #Hashtag2"
+                        className="w-full border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-3 py-1 text-xs text-[var(--muted)]"
+                      />
                     </div>
-                    <p className="font-sans font-extrabold text-[15px] text-[var(--ink)] leading-snug">
-                      {narrativeByClip[watchModalClip.id].headlineCaption}
-                    </p>
-                    <p className="text-xs text-[var(--muted)] truncate">
-                      {narrativeByClip[watchModalClip.id].hashtags.join(' ')}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-[#ff4f18]">
+                          {narrativeByClip[watchModalClip.id].toneLabel}
+                        </div>
+                        <p className="font-sans font-extrabold text-[15px] text-[var(--ink)] leading-snug">
+                          {narrativeByClip[watchModalClip.id].headlineCaption}
+                        </p>
+                        <p className="text-xs text-[var(--muted)] truncate">
+                          {narrativeByClip[watchModalClip.id].hashtags.join(' ')}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nr = narrativeByClip[watchModalClip.id];
+                            setNarrativeDraft({
+                              headlineCaption: nr.headlineCaption,
+                              socialCaption: nr.socialCaption,
+                              hashtagsText: nr.hashtags.join(' '),
+                            });
+                            setEditingNarrativeId(watchModalClip.id);
+                          }}
+                          className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-xs font-bold"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nr = narrativeByClip[watchModalClip.id];
+                            navigator.clipboard?.writeText(nr.socialCaption).catch(() => {});
+                            onNotify('Copied story caption & hashtags!');
+                          }}
+                          className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-xs font-bold"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>Copy</span>
+                        </button>
+                        {onUpdateClip && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nr = narrativeByClip[watchModalClip.id];
+                              onUpdateClip(watchModalClip.id, { title: nr.headlineCaption });
+                              onNotify('Updated clip title to synthesized story caption!');
+                            }}
+                            className="kiwa-btn kiwa-btn-yellow px-3 py-1.5 text-xs font-bold"
+                          >
+                            Use Title
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Direct Inline Spoken Captions Editor (right after clip/caption generation) */}
+              {showInlineSubEditor && onUpdateClip && (
+                <div className="px-4 py-3 bg-[var(--paper-2)] border-t border-[var(--line)] space-y-2 max-h-44 overflow-y-auto kiwa-scroll">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#ff4f18]">
+                      Edit Spoken Video Captions ({watchModalClip.captions.length} lines)
+                    </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        const nr = narrativeByClip[watchModalClip.id];
-                        navigator.clipboard?.writeText(nr.socialCaption).catch(() => {});
-                        onNotify('Copied story caption & hashtags!');
-                      }}
-                      className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-xs font-bold"
+                      onClick={() => setShowInlineSubEditor(false)}
+                      className="text-xs font-bold text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer"
                     >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
+                      Done
                     </button>
-                    {onUpdateClip && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const nr = narrativeByClip[watchModalClip.id];
-                          onUpdateClip(watchModalClip.id, { title: nr.headlineCaption });
-                          onNotify('Updated clip title to synthesized story caption!');
-                        }}
-                        className="kiwa-btn kiwa-btn-yellow px-3 py-1.5 text-xs font-bold"
-                      >
-                        Use Title
-                      </button>
-                    )}
                   </div>
+                  {watchModalClip.captions.length === 0 ? (
+                    <p className="text-xs text-[var(--muted)]">No spoken caption lines yet.</p>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {watchModalClip.captions.map((cue, idx) => (
+                        <div key={cue.id || idx} className="flex items-center gap-1.5">
+                          <span className="font-mono-tabular text-[10px] text-[var(--muted)] w-9 shrink-0">
+                            {formatTimestamp(cue.startSec)}
+                          </span>
+                          <input
+                            type="text"
+                            value={cue.text}
+                            onChange={(e) => {
+                              const nextText = e.target.value;
+                              const nextCues = watchModalClip.captions.map((item, i) =>
+                                i === idx ? { ...item, text: nextText, words: undefined } : item
+                              );
+                              onUpdateClip(watchModalClip.id, { captions: nextCues });
+                            }}
+                            className="flex-1 min-w-0 border border-[var(--line-mid)] rounded-md bg-[var(--input)] px-2 py-1 text-xs font-medium text-[var(--ink)]"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Unified Modal Footer Actions */}
               <div className="px-4 py-3 bg-[var(--surface-2)] border-t border-[var(--line)] flex flex-wrap items-center justify-end gap-2 font-sans text-xs">
+                {onUpdateClip && (
+                  <button
+                    type="button"
+                    onClick={() => setShowInlineSubEditor((v) => !v)}
+                    className={`kiwa-btn px-3 py-1.5 font-bold text-xs ${
+                      showInlineSubEditor ? 'kiwa-btn-yellow' : 'kiwa-btn-white'
+                    }`}
+                    title="Edit generated spoken caption words right here"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>{showInlineSubEditor ? 'Hide Caption Editor' : 'Edit Captions'}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => runNarrativeCaption(watchModalClip)}

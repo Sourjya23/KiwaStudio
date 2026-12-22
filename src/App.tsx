@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AddStreamerModal } from './components/AddStreamerModal';
-import { AuthLoginPage } from './components/AuthLoginPage';
-import { ClipStudioView } from './components/ClipStudioView';
-import { HowItWorksView } from './components/HowItWorksView';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LandingPage } from './components/LandingPage';
-import { LiveMonitorView } from './components/LiveMonitorView';
-import { OpsRndView } from './components/OpsRndView';
-import { PortalShell, type SidebarFilterState } from './components/PortalShell';
-import { PlanAuthModal } from './components/PlanAuthModal';
-import { PostQueueView } from './components/PostQueueView';
-import { ReviewQueueView } from './components/ReviewQueueView';
+import type { SidebarFilterState } from './components/PortalShell';
 import { scoreSignalVector, trainLocalLogisticModel } from './lib/mlEngine';
+
+const AddStreamerModal = lazy(() => import('./components/AddStreamerModal').then((m) => ({ default: m.AddStreamerModal })));
+const AuthLoginPage = lazy(() => import('./components/AuthLoginPage').then((m) => ({ default: m.AuthLoginPage })));
+const ClipStudioView = lazy(() => import('./components/ClipStudioView').then((m) => ({ default: m.ClipStudioView })));
+const HowItWorksView = lazy(() => import('./components/HowItWorksView').then((m) => ({ default: m.HowItWorksView })));
+const LiveMonitorView = lazy(() => import('./components/LiveMonitorView').then((m) => ({ default: m.LiveMonitorView })));
+const OpsRndView = lazy(() => import('./components/OpsRndView').then((m) => ({ default: m.OpsRndView })));
+const PortalShell = lazy(() => import('./components/PortalShell').then((m) => ({ default: m.PortalShell })));
+const PlanAuthModal = lazy(() => import('./components/PlanAuthModal').then((m) => ({ default: m.PlanAuthModal })));
+const PostQueueView = lazy(() => import('./components/PostQueueView').then((m) => ({ default: m.PostQueueView })));
+const ReviewQueueView = lazy(() => import('./components/ReviewQueueView').then((m) => ({ default: m.ReviewQueueView })));
 import { buildClipRecordFromMoment } from './lib/streamMoments';
 import { createStreamerFromUrl, deleteClipBlob, storage, TENANT_ID } from './lib/storage';
 import type {
@@ -72,7 +74,8 @@ export default function App() {
     }
     setIsSignedIn(false);
     setIsUnlimitedUser(false);
-    setAccountSummary('10 CR · 1 EXP');
+    setAccountSummary('5 CR · 1 EXP');
+    setIsFreeTier(true);
     setClips([]);
     setStreamers([]);
     setPosts([]);
@@ -86,6 +89,7 @@ export default function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [isUnlimitedUser, setIsUnlimitedUser] = useState(false);
+  const [isFreeTier, setIsFreeTier] = useState(true);
   const pendingDestinationRef = useRef<{ view: WorkspaceView; prefillUrl?: string } | null>(null);
 
   const openDashboardDirect = useCallback((initialView: WorkspaceView = 'monitor', prefillUrl?: string) => {
@@ -158,13 +162,14 @@ export default function App() {
           const unlimited = Boolean(json.plan?.isUnlimited || json.plan?.tier === 'unlimited');
           setIsSignedIn(signedIn);
           setIsUnlimitedUser(unlimited);
+          setIsFreeTier(!unlimited && (json.plan?.tier === 'free' || !json.plan?.tier));
           setAuthChecked(true);
 
           if (json.plan) {
             const label = unlimited
               ? 'UNLIMITED ∞'
               : json.plan.tier === 'free' || !json.plan.tier
-                ? `${json.plan.remainingCredits ?? 10} CR · 1 EXP`
+                ? `${json.plan.remainingCredits ?? 5} CR · 1 EXP`
                 : `${json.plan.remainingCredits ?? 0} CR · PRO`;
             setAccountSummary(label);
           }
@@ -678,7 +683,7 @@ export default function App() {
 
   if (showLogin) {
     return (
-      <>
+      <Suspense fallback={<div className="min-h-screen bg-[#141517]" />}>
         <AuthLoginPage
           onBack={handleBackFromLogin}
           onSuccessRedirect={(unlockedUnlimited) => {
@@ -697,7 +702,7 @@ export default function App() {
           onNotify={notify}
         />
         {toastNode}
-      </>
+      </Suspense>
     );
   }
 
@@ -711,6 +716,7 @@ export default function App() {
   }
 
   return (
+    <Suspense fallback={<div className="min-h-screen bg-[#141517]" />}>
     <PortalShell
       activeView={activeView}
       onSelectView={setActiveView}
@@ -812,6 +818,7 @@ export default function App() {
           }}
           onOpenPricing={() => setActiveView('plan')}
           isSignedIn={isSignedIn}
+          isFreeTier={isFreeTier}
           onRequireAuth={handleOpenLogin}
           onNotify={notify}
         />
@@ -874,5 +881,6 @@ export default function App() {
 
       {toastNode}
     </PortalShell>
+    </Suspense>
   );
 }

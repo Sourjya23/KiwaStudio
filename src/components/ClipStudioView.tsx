@@ -5,6 +5,7 @@ import {
   FileCode2,
   Film,
   Layers,
+  Lock,
   MessageSquare,
   Mic,
   MicOff,
@@ -75,6 +76,7 @@ interface ClipStudioViewProps {
   onStagePost: (post: ScheduledPost) => void;
   onOpenPricing?: () => void;
   isSignedIn?: boolean;
+  isFreeTier?: boolean;
   onRequireAuth?: () => void;
   onNotify: (msg: string) => void;
 }
@@ -205,6 +207,7 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
   onStagePost,
   onOpenPricing,
   isSignedIn = false,
+  isFreeTier = false,
   onRequireAuth,
   onNotify,
 }) => {
@@ -245,7 +248,14 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
   const [chatAlphaUrl, setChatAlphaUrl] = useState<string | null>(null);
   const [chatColorUrl, setChatColorUrl] = useState<string | null>(null);
   const [isGeneratingCover, setIsGeneratingCover] = useState(false);
+  const [isEnhancingCover, setIsEnhancingCover] = useState(false);
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+  const [coverRawUrl, setCoverRawUrl] = useState<string | null>(null);
+  const [coverEnhanceStrength, setCoverEnhanceStrength] = useState<number>(75);
+  const [showCoverCompare, setShowCoverCompare] = useState(false);
+  const [coverComparePos, setCoverComparePos] = useState(50);
+  const coverCompareRef = useRef<HTMLDivElement | null>(null);
+  const coverCompareDraggingRef = useRef(false);
   const [coverStyle, setCoverStyle] = useState<'bold-impact' | 'clean-podcast' | 'neon-gaming' | 'minimal-frame'>('bold-impact');
   const [coverAspect, setCoverAspect] = useState<'9:16-4k' | '16:9-4k' | '9:16' | '16:9'>('9:16-4k');
   const [coverHeadline, setCoverHeadline] = useState('');
@@ -450,10 +460,13 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
     setCoverHeadline('');
     setCoverCandidates([]);
     if (clip.thumbnailUrl && clip.thumbnailUrl.includes('_cover.jpg')) {
-      setCoverPreviewUrl(`${clip.thumbnailUrl}?t=${Date.now()}`);
+      const cleanThumb = clip.thumbnailUrl.split('?')[0];
+      setCoverPreviewUrl(`${cleanThumb}?t=${Date.now()}`);
+      setCoverRawUrl(cleanThumb.replace(/_cover\.jpg$/i, '_orig_cover.jpg'));
       return;
     }
     setCoverPreviewUrl(null);
+    setCoverRawUrl(null);
     const hasLocalCutMp4 = Boolean(
       clip.videoUrl && (clip.videoUrl.startsWith('/clips/') || clip.videoUrl.startsWith('/generated-clips/'))
     );
@@ -475,16 +488,19 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
         style: coverStyle,
         aspect: coverAspect,
         durationSec: clip.durationSec,
+        enhanceStrength: coverEnhanceStrength,
       }),
     })
       .then((r) => r.json())
       .then((json: {
         ok?: boolean;
         coverUrl?: string;
+        rawCoverUrl?: string;
         candidates?: Array<{ timestampSec: number; score: number; frameUrl?: string }>;
       }) => {
         if (cancelled || !json.ok || !json.coverUrl) return;
         setCoverPreviewUrl(`${json.coverUrl}?t=${Date.now()}`);
+        if (json.rawCoverUrl) setCoverRawUrl(json.rawCoverUrl);
         setCoverCandidates(json.candidates ?? []);
         onUpdateClip(clip.id, { thumbnailUrl: json.coverUrl });
       })
@@ -1467,11 +1483,13 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
           aspect: coverAspect,
           timestampSec,
           durationSec: clip.durationSec,
+          enhanceStrength: coverEnhanceStrength,
         }),
       });
       const json = (await resp.json().catch(() => ({}))) as {
         ok?: boolean;
         coverUrl?: string;
+        rawCoverUrl?: string;
         headlineUsed?: string;
         chosenTimestampSec?: number;
         candidates?: Array<{ timestampSec: number; score: number; frameUrl?: string }>;
@@ -1483,13 +1501,51 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
       }
       const cacheBusted = `${json.coverUrl}?t=${Date.now()}`;
       setCoverPreviewUrl(cacheBusted);
+      if (json.rawCoverUrl) setCoverRawUrl(json.rawCoverUrl);
       setCoverCandidates(json.candidates ?? []);
       onUpdateClip(clip.id, { thumbnailUrl: json.coverUrl });
       if (!silent) {
-        onNotify(`Generated ${coverAspect.toUpperCase()} English Auto-Cover (${coverStyle}) — thumbnail updated!`);
+        onNotify(`Generated ${coverAspect.toUpperCase()} 4K Cover (${coverStyle}) — thumbnail updated!`);
       }
     } finally {
       setIsGeneratingCover(false);
+    }
+  };
+
+  const handleApplyCover4kEnhance = async (strength: number) => {
+    if (!clip || !coverPreviewUrl) return;
+    const cleanStrength = Math.max(0, Math.min(100, Math.round(strength)));
+    setCoverEnhanceStrength(cleanStrength);
+    setIsEnhancingCover(true);
+    try {
+      const resp = await fetch('/api/opus/enhance-cover-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          coverUrl: coverPreviewUrl.split('?')[0],
+          enhanceStrength: cleanStrength,
+        }),
+      });
+      const json = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        coverUrl?: string;
+        rawCoverUrl?: string;
+        error?: string;
+      };
+      if (!resp.ok || !json.ok || !json.coverUrl) {
+        onNotify(json.error || 'Could not sharpen cover right now.');
+        return;
+      }
+      setCoverPreviewUrl(`${json.coverUrl}?t=${Date.now()}`);
+      if (json.rawCoverUrl) setCoverRawUrl(json.rawCoverUrl);
+      onUpdateClip(clip.id, { thumbnailUrl: json.coverUrl });
+      onNotify(
+        cleanStrength >= 75
+          ? `Enhanced cover to 4K DSLR clarity (${cleanStrength}%)!`
+          : `Updated cover sharpness to ${cleanStrength}%!`
+      );
+    } finally {
+      setIsEnhancingCover(false);
     }
   };
 
@@ -1648,7 +1704,7 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
           >
             {clips.map((c) => (
               <option key={c.id} value={c.id}>
-                [{c.viralityScore99}/99] {c.title}
+                {c.title}
               </option>
             ))}
           </select>
@@ -1665,7 +1721,7 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
             className="kiwa-btn kiwa-btn-yellow px-3.5 py-1.5 text-xs"
           >
             <Film className="w-3.5 h-3.5" />
-            <span>{exportProgress !== null ? `${exportProgress}%` : 'Save MP4'}</span>
+            <span>{exportProgress !== null ? `${exportProgress}%` : 'Save Video'}</span>
           </button>
           <button
             type="button"
@@ -1676,7 +1732,7 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
             }}
             className="kiwa-btn kiwa-btn-green px-3.5 py-1.5 text-xs font-extrabold"
           >
-            <span>{studioSection === 'publish' ? '1. Frame' : 'Next Step →'}</span>
+            <span>{studioSection === 'publish' ? '1. Size & Trim' : 'Next Step →'}</span>
           </button>
         </div>
       </div>
@@ -1686,7 +1742,7 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
         {/* LEFT (5 cols): Clean Video Stage + Draggable/Resizable Subtitles */}
         <section className="lg:col-span-5 kiwa-card bg-[var(--paper)] p-4 flex flex-col items-center justify-between gap-3">
           <div className="w-full flex items-center justify-between gap-2 text-xs font-mono-tabular">
-            <span className="font-bold truncate">DRAG CAPTION · RESIZE CORNER</span>
+            <span className="font-bold truncate">DRAG WORDS ON VIDEO · DRAG CORNER TO RESIZE</span>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -1694,10 +1750,10 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                 className={`px-2 py-0.5 text-[10.5px] font-extrabold border border-[var(--ink)] cursor-pointer flex items-center gap-1 ${
                   showSafeZones ? 'bg-[var(--yellow)]' : 'bg-white hover:bg-[var(--sidebar)]'
                 }`}
-                title="Preview TikTok / Reels / Shorts UI safe zones"
+                title="Show where YouTube, TikTok & Instagram place their buttons"
               >
                 <ShieldCheck className="w-3 h-3" />
-                <span>{showSafeZones ? 'Safe Zones ON' : 'Safe Zones'}</span>
+                <span>{showSafeZones ? 'Button Guides ON' : 'Button Guides'}</span>
               </button>
               <span className="text-[var(--muted)]">
                 {currentTime.toFixed(1)}s / {clip.trimEnd.toFixed(1)}s
@@ -2081,11 +2137,11 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
           <div className="grid grid-cols-5 border-b-2 border-[var(--ink)] bg-[var(--sidebar)]">
             {(
               [
-                { id: 'frame', label: '1. Frame' },
-                { id: 'subtitles', label: '2. Subtitles' },
-                { id: 'style', label: '3. Style' },
+                { id: 'frame', label: '1. Size' },
+                { id: 'subtitles', label: '2. Words' },
+                { id: 'style', label: '3. Look' },
                 { id: 'fixes', label: '4. Fixes' },
-                { id: 'publish', label: '5. Post' },
+                { id: 'publish', label: '5. Save' },
               ] as const
             ).map((step) => (
               <button
@@ -2143,7 +2199,7 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                         (clip.fitMode ?? 'contain') === 'contain' ? 'bg-[var(--yellow)] font-black' : ''
                       }`}
                     >
-                      Fit (No Cut)
+                      Keep Full Video
                     </button>
                     <button
                       type="button"
@@ -2152,7 +2208,7 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                         clip.fitMode === 'cover' ? 'bg-[var(--yellow)] font-black' : ''
                       }`}
                     >
-                      Fill
+                      Zoom to Fill
                     </button>
                     <InfoTip
                       title="Fit vs Fill"
@@ -2735,7 +2791,25 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                 )}
 
                 {rightTab === 'templates' && (
-                  <div className="space-y-3">
+                  isFreeTier ? (
+                    <div className="p-4 border-2 border-[var(--ink)] bg-[var(--paper)] space-y-2.5 text-center">
+                      <Lock className="w-5 h-5 mx-auto text-[#ff4f18]" />
+                      <div className="text-xs font-extrabold">Editing Templates & Brand Kits Locked</div>
+                      <p className="text-[11px] text-[var(--muted)]">
+                        Free tier includes Basic Trim &amp; subtitle adding. Upgrade to Starter (₹899 / $10) to unlock templates &amp; brand kits.
+                      </p>
+                      {onOpenPricing && (
+                        <button
+                          type="button"
+                          onClick={onOpenPricing}
+                          className="btn-brutal-accent px-3 py-1.5 text-[11px] font-extrabold cursor-pointer"
+                        >
+                          Upgrade Plan
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
                     <div className="space-y-2 max-h-[240px] overflow-y-auto kiwa-scroll">
                       {templates.map((tpl) => {
                         const active = clip.brandTemplateId === tpl.id;
@@ -2792,10 +2866,29 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                       </button>
                     </form>
                   </div>
+                  )
                 )}
 
                 {rightTab === 'filters' && (
-                  <div className="space-y-3 text-xs">
+                  isFreeTier ? (
+                    <div className="p-4 border-2 border-[var(--ink)] bg-[var(--paper)] space-y-2.5 text-center">
+                      <Lock className="w-5 h-5 mx-auto text-[#ff4f18]" />
+                      <div className="text-xs font-extrabold">Filters & Color Grading Locked</div>
+                      <p className="text-[11px] text-[var(--muted)]">
+                        Free tier includes Basic Trim &amp; subtitle adding. Upgrade to Starter (₹899 / $10) to unlock video filters.
+                      </p>
+                      {onOpenPricing && (
+                        <button
+                          type="button"
+                          onClick={onOpenPricing}
+                          className="btn-brutal-accent px-3 py-1.5 text-[11px] font-extrabold cursor-pointer"
+                        >
+                          Upgrade Plan
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-3 text-xs">
                     <div className="grid grid-cols-3 gap-1.5">
                       {(Object.keys(FILTER_PRESETS) as FilterPreset[]).map((preset) => (
                         <button
@@ -2861,6 +2954,7 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                       </label>
                     </div>
                   </div>
+                  )
                 )}
               </div>
             )}
@@ -2930,49 +3024,194 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                   </div>
 
                   {coverPreviewUrl && (
-                    <div className="flex flex-wrap items-center gap-3 p-2 bg-[var(--paper)] border-2 border-[var(--ink)]">
-                      <img
-                        src={coverPreviewUrl}
-                        alt="Generated Cover"
-                        className="h-20 w-auto border-2 border-[var(--ink)] object-cover"
-                      />
-                      <div className="space-y-1 flex-1 min-w-[180px]">
-                        <a
-                          href={coverPreviewUrl.split('?')[0]}
-                          download={`${clip.id}_cover.jpg`}
-                          className="kiwa-btn kiwa-btn-green px-2.5 py-1 text-[11px] inline-flex"
-                        >
-                          <Download className="w-3 h-3" />
-                          <span>Save Cover JPG</span>
-                        </a>
-                        {coverCandidates.length > 0 && (
-                          <div className="flex flex-wrap gap-1">
-                            {coverCandidates.map((cand, idx) => (
-                              <button
-                                key={`${cand.timestampSec}_${idx}`}
-                                type="button"
-                                onClick={() => handleGenerateCover(cand.timestampSec)}
-                                className="px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold border border-[var(--ink)] bg-white hover:bg-[var(--yellow)] cursor-pointer"
-                              >
-                                Frame {idx + 1}
-                              </button>
-                            ))}
+                    <div className="p-3 bg-[var(--paper)] border-2 border-[var(--ink)] space-y-3">
+                      <div className="flex flex-wrap items-start gap-3">
+                        {/* Cover Thumbnail or Interactive Before/After 4K Slider */}
+                        {showCoverCompare && coverRawUrl ? (
+                          <div
+                            ref={coverCompareRef}
+                            onPointerDown={(e) => {
+                              coverCompareDraggingRef.current = true;
+                              (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              setCoverComparePos(
+                                Math.max(5, Math.min(95, ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100))
+                              );
+                            }}
+                            onPointerMove={(e) => {
+                              if (!coverCompareDraggingRef.current) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              setCoverComparePos(
+                                Math.max(5, Math.min(95, ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100))
+                              );
+                            }}
+                            onPointerUp={() => {
+                              coverCompareDraggingRef.current = false;
+                            }}
+                            className="relative h-44 aspect-[9/16] border-2 border-[var(--ink)] overflow-hidden select-none touch-none cursor-ew-resize shrink-0"
+                          >
+                            <img
+                              src={coverPreviewUrl}
+                              alt="4K Enhanced Cover"
+                              draggable={false}
+                              className="absolute inset-0 w-full h-full object-cover"
+                            />
+                            <span className="pointer-events-none absolute bottom-1 right-1 rounded bg-[#ff4f18] px-1.5 py-0.5 text-[9px] font-bold text-white">
+                              4K
+                            </span>
+                            <div
+                              className="absolute inset-0 overflow-hidden"
+                              style={{ clipPath: `inset(0 ${100 - coverComparePos}% 0 0)` }}
+                            >
+                              <img
+                                src={coverRawUrl}
+                                alt="Before Sharpen"
+                                draggable={false}
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="pointer-events-none absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                Before
+                              </span>
+                            </div>
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-y-0 w-[2px] bg-white shadow"
+                              style={{ left: `${coverComparePos}%`, transform: 'translateX(-50%)' }}
+                            >
+                              <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-[#ff4f18] border-2 border-white shadow" />
+                            </div>
                           </div>
+                        ) : (
+                          <img
+                            src={coverPreviewUrl}
+                            alt="Generated Cover"
+                            className="h-28 w-auto border-2 border-[var(--ink)] object-cover shrink-0"
+                          />
                         )}
+
+                        <div className="space-y-2 flex-1 min-w-[210px]">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <a
+                              href={coverPreviewUrl.split('?')[0]}
+                              download={`${clip.id}_cover.jpg`}
+                              className="kiwa-btn kiwa-btn-green px-2.5 py-1 text-[11px] inline-flex"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>Save Cover JPG</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => setShowCoverCompare((v) => !v)}
+                              className={`kiwa-btn px-2.5 py-1 text-[11px] ${
+                                showCoverCompare ? 'kiwa-btn-yellow' : 'kiwa-btn-white'
+                              }`}
+                            >
+                              {showCoverCompare ? 'Hide Compare' : 'Compare Before/After'}
+                            </button>
+                          </div>
+
+                          {/* 4K Image Sharpen & DSLR Enhance Slider */}
+                          <div className="p-2 rounded border border-[var(--line-mid)] bg-[var(--surface)] space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                              <span>
+                                4K Image Sharpen: <span className="text-[#ff4f18]">{coverEnhanceStrength}%</span>
+                              </span>
+                              <span className="text-[10px] text-[var(--muted)]">
+                                {isEnhancingCover
+                                  ? 'Sharpening…'
+                                  : coverEnhanceStrength >= 80
+                                    ? '4K Ultra'
+                                    : coverEnhanceStrength >= 45
+                                      ? 'DSLR Crisp'
+                                      : coverEnhanceStrength === 0
+                                        ? 'Original'
+                                        : 'Soft'}
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={5}
+                              value={coverEnhanceStrength}
+                              disabled={isEnhancingCover}
+                              onChange={(e) => setCoverEnhanceStrength(Number(e.target.value))}
+                              onMouseUp={(e) => void handleApplyCover4kEnhance(Number((e.target as HTMLInputElement).value))}
+                              onTouchEnd={(e) => void handleApplyCover4kEnhance(Number((e.target as HTMLInputElement).value))}
+                              aria-label="4K Image Sharpen and DSLR Enhance slider"
+                              className="w-full accent-[#ff4f18] cursor-pointer"
+                            />
+                            <div className="flex flex-wrap items-center gap-1">
+                              {[
+                                { label: 'Original', val: 0 },
+                                { label: 'Balanced', val: 50 },
+                                { label: '4K Ultra', val: 100 },
+                              ].map((p) => (
+                                <button
+                                  key={p.label}
+                                  type="button"
+                                  disabled={isEnhancingCover}
+                                  onClick={() => void handleApplyCover4kEnhance(p.val)}
+                                  className={`px-2 py-0.5 text-[10px] font-bold border border-[var(--line-mid)] rounded cursor-pointer ${
+                                    coverEnhanceStrength === p.val
+                                      ? 'bg-[#ff4f18] text-white border-[#ff4f18]'
+                                      : 'bg-[var(--paper)] text-[var(--ink)] hover:border-[#ff4f18]'
+                                  }`}
+                                >
+                                  {p.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {coverCandidates.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {coverCandidates.map((cand, idx) => (
+                                <button
+                                  key={`${cand.timestampSec}_${idx}`}
+                                  type="button"
+                                  onClick={() => handleGenerateCover(cand.timestampSec)}
+                                  className="px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold border border-[var(--ink)] bg-white hover:bg-[var(--yellow)] cursor-pointer"
+                                >
+                                  Frame {idx + 1}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   )}
                 </div>
 
-                <InstagramPublishPanel
-                  clip={clip}
-                  coverPreviewUrl={coverPreviewUrl}
-                  onNotify={onNotify}
-                  onCoverGenerated={(coverUrl) => {
-                    setCoverPreviewUrl(`${coverUrl}?t=${Date.now()}`);
-                    onUpdateClip(clip.id, { thumbnailUrl: coverUrl });
-                  }}
-                />
+                {isFreeTier ? (
+                  <div className="p-4 border-2 border-[var(--ink)] bg-[var(--paper)] space-y-2.5 text-center">
+                    <Lock className="w-5 h-5 mx-auto text-[#ff4f18]" />
+                    <div className="text-xs font-extrabold">Social Media Upload Locked</div>
+                    <p className="text-[11px] text-[var(--muted)]">
+                      Auto-posting to YouTube Shorts, TikTok &amp; IG Reels requires Starter (₹899 / $10) or Pro (₹2,500 / $25).
+                    </p>
+                    {onOpenPricing && (
+                      <button
+                        type="button"
+                        onClick={onOpenPricing}
+                        className="btn-brutal-accent px-3 py-1.5 text-[11px] font-extrabold cursor-pointer"
+                      >
+                        Upgrade Plan
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <InstagramPublishPanel
+                    clip={clip}
+                    coverPreviewUrl={coverPreviewUrl}
+                    onNotify={onNotify}
+                    onCoverGenerated={(coverUrl) => {
+                      setCoverPreviewUrl(`${coverUrl}?t=${Date.now()}`);
+                      onUpdateClip(clip.id, { thumbnailUrl: coverUrl });
+                    }}
+                  />
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-[var(--ink)]">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -3050,18 +3289,18 @@ export const ClipStudioView: React.FC<ClipStudioViewProps> = ({
                       className="kiwa-btn kiwa-btn-white px-2.5 py-2 text-xs"
                     >
                       <FileCode2 className="w-3.5 h-3.5" />
-                      <span>FCPXML</span>
+                      <span>Final Cut File</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         triggerTextDownload(`${clip.id}_premiere.xml`, generatePremiereXmlTimeline(clip), 'application/xml');
-                        onNotify('Downloaded Premiere XML.');
+                        onNotify('Downloaded Premiere file.');
                       }}
                       className="kiwa-btn kiwa-btn-white px-2.5 py-2 text-xs"
                     >
                       <FileCode2 className="w-3.5 h-3.5" />
-                      <span>Premiere</span>
+                      <span>Premiere File</span>
                     </button>
                   </div>
                   <button

@@ -68,7 +68,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ onSelectView }) 
           </div>
           <ul className="list-disc pl-5 text-[13.5px] text-[var(--muted)] space-y-1.5">
             <li>Paste a YouTube, Twitch, or Kick link, or upload a recorded file from your computer.</li>
-            <li>Queue multiple recent stream VODs directly from any channel.</li>
+            <li>Queue multiple recent videos directly from any channel.</li>
           </ul>
         </article>
 
@@ -76,11 +76,11 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ onSelectView }) 
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--line)]">
             <h2 className="text-[16px] font-semibold flex items-center gap-2 text-[var(--ink)]">
               <Search className="w-4 h-4 text-[#ff4f18] shrink-0" />
-              <span>2. Hunt Best Moments</span>
+              <span>2. Find Best Moments</span>
             </h2>
           </div>
           <ul className="list-disc pl-5 text-[13.5px] text-[var(--muted)] space-y-1.5">
-            <li>Spots hype voice reactions, chat bursts, and replay spikes across the full stream.</li>
+            <li>Finds exciting voice reactions, chat bursts, and replay spikes across the full video.</li>
             <li>Keeps opening sentences complete so clips never start awkwardly mid-thought.</li>
           </ul>
         </article>

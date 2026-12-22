@@ -5,11 +5,11 @@ type PreviewPresetId = 'orange_pop' | 'highlight_note' | 'podcast_dark' | 'repla
 
 const WORDS = ['CODEX', 'CHANGED', 'HOW', 'WE', 'BUILD', 'SOFTWARE.'];
 
-const PRESETS: Array<{ id: PreviewPresetId; label: string; desc: string }> = [
-  { id: 'orange_pop', label: 'Orange Pop', desc: 'Bold condensed active-word highlight in KiwaStudio orange.' },
-  { id: 'highlight_note', label: 'Highlighter Pills', desc: 'Rounded white word pills with vivid yellow spoken-word flip.' },
-  { id: 'podcast_dark', label: 'Midnight FM', desc: 'Uncropped 16:9 sandwich frame with sweeping dial & serif quote.' },
-  { id: 'replay_pulse', label: 'Replay Pulse', desc: 'Action/gaming frame with live elapsed timer and Replay tag.' },
+const PRESETS: Array<{ id: PreviewPresetId; label: string; desc: string; tag: string }> = [
+  { id: 'orange_pop', label: 'Orange Pop', desc: 'Bold condensed active-word highlight in KiwaStudio orange.', tag: 'Default Karaoke' },
+  { id: 'highlight_note', label: 'Highlighter Pills', desc: 'Rounded white word pills with vivid yellow spoken-word flip.', tag: 'Social Pop' },
+  { id: 'podcast_dark', label: 'Midnight FM', desc: 'Uncropped 16:9 sandwich frame with sweeping dial & serif quote.', tag: 'Podcast Editorial' },
+  { id: 'replay_pulse', label: 'Replay Pulse', desc: 'Action/gaming frame with live elapsed timer and Replay tag.', tag: 'Highlight Timer' },
 ];
 
 export const CaptionStylePreviewer: React.FC = () => {
@@ -27,7 +27,7 @@ export const CaptionStylePreviewer: React.FC = () => {
   const elapsed = `00:0${Math.floor((activeWord * 6) / 10)}.${(activeWord * 6) % 10}`;
 
   return (
-    <section className="py-20 px-4 sm:px-6 max-w-[1040px] mx-auto space-y-8 border-t border-[var(--lv-border)]">
+    <section className="py-20 px-4 sm:px-6 max-w-[1060px] mx-auto space-y-10 border-t border-[var(--lv-border)]">
       <div className="text-center space-y-3">
         <div className="inline-flex items-center gap-2 rounded-full border border-[var(--lv-border)] bg-[var(--lv-card)] px-3.5 py-1 text-[12px] font-medium text-[var(--lv-muted)]">
           <Sparkles className="w-3.5 h-3.5 text-[#ff4f18]" />
@@ -59,9 +59,9 @@ export const CaptionStylePreviewer: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-8 items-center justify-items-center">
-        {/* Live 9:16 Preview Frame */}
-        <div className="relative w-[280px] sm:w-[300px] aspect-[9/16] rounded-[26px] overflow-hidden border border-white/15 bg-[#121010] shadow-[0_24px_70px_rgba(0,0,0,0.55)]">
+      <div className="lv-morph-surface p-4 sm:p-6 grid grid-cols-1 md:grid-cols-[310px_1fr] gap-8 items-center justify-items-center">
+        {/* Live 9:16 Inset Frame (matches KiwaMorphCard geometry) */}
+        <div className="relative w-[280px] sm:w-[300px] aspect-[9/16] rounded-[15px] overflow-hidden border border-[var(--lv-border)] bg-[var(--lv-bg-2)] shadow-xl">
           {preset === 'podcast_dark' && (
             <div className="w-full h-full flex flex-col justify-between bg-[#18110C] text-[#F5EFE6]">
               <div className="px-4 pt-5 pb-3 text-center bg-gradient-to-b from-[#3A2210] to-[#18110C]">
@@ -82,7 +82,7 @@ export const CaptionStylePreviewer: React.FC = () => {
                   />
                 </div>
               </div>
-              <div className="w-full aspect-video overflow-hidden bg-black">
+              <div className="w-full aspect-video overflow-hidden bg-[var(--lv-bg-2)]">
                 <img
                   src="/showcase/before_after_raw.jpg"
                   alt="Podcast preview"
@@ -124,7 +124,7 @@ export const CaptionStylePreviewer: React.FC = () => {
                 </div>
                 <p className="text-[22px] font-black tracking-tight pt-1">The big bet</p>
               </div>
-              <div className="w-full aspect-video overflow-hidden bg-black">
+              <div className="w-full aspect-video overflow-hidden bg-[var(--lv-bg-2)]">
                 <img
                   src="/showcase/before_after_raw.jpg"
                   alt="Replay preview"
@@ -194,22 +194,33 @@ export const CaptionStylePreviewer: React.FC = () => {
           )}
         </div>
 
-        {/* Right: Active Style Details */}
-        <div className="space-y-4 w-full">
-          <div className="lv-card p-6 space-y-3">
-            <span className="lv-mono text-[11px] uppercase tracking-widest text-[#ff4f18]">
-              Active template
-            </span>
-            <h3 className="text-[24px] font-semibold text-[var(--lv-fg)]">{currentMeta.label}</h3>
-            <p className="text-[15px] text-[var(--lv-muted)] leading-relaxed">{currentMeta.desc}</p>
-            <div className="pt-2 flex flex-wrap gap-2 text-[12px] text-[var(--lv-muted)]">
-              <span className="rounded-full border border-[var(--lv-border)] px-3 py-1">Word-synced</span>
-              <span className="rounded-full border border-[var(--lv-border)] px-3 py-1">Safe-zone locked</span>
-              <span className="rounded-full border border-[var(--lv-border)] px-3 py-1">Zero jitter</span>
+        {/* Right: Structured Details Panel matching KiwaMorphCard Body */}
+        <div className="space-y-6 w-full p-2 sm:p-4">
+          <div className="space-y-3">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#ff4f18]/12 border border-[#ff4f18]/30 px-3 py-1 lv-mono text-[11px] uppercase tracking-wider text-[#ff4f18]">
+              {currentMeta.tag}
+            </div>
+            <h3 className="text-[28px] font-semibold text-[var(--lv-fg)] tracking-tight">{currentMeta.label}</h3>
+            <p className="text-[15px] text-[var(--lv-muted)] leading-relaxed max-w-[42ch]">{currentMeta.desc}</p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4 border-t border-[var(--lv-border)] pt-5">
+            <div>
+              <div className="text-[15px] font-semibold text-[var(--lv-fg)]">±20ms</div>
+              <div className="text-[11px] text-[var(--lv-muted)] mt-0.5">Audio Lock</div>
+            </div>
+            <div>
+              <div className="text-[15px] font-semibold text-[var(--lv-fg)]">9:16 Safe</div>
+              <div className="text-[11px] text-[var(--lv-muted)] mt-0.5">Reels Zone</div>
+            </div>
+            <div>
+              <div className="text-[15px] font-semibold text-[var(--lv-fg)]">30/60fps</div>
+              <div className="text-[11px] text-[var(--lv-muted)] mt-0.5">Zero Jitter</div>
             </div>
           </div>
-          <p className="text-[12.5px] text-[var(--lv-muted)] px-1">
-            Matches the templates automatically chosen by KiwaStudio&apos;s Template Matcher v2 inside the Mac app.
+
+          <p className="text-[12.5px] text-[var(--lv-muted)] leading-relaxed">
+            Automatically selected per clip mood by KiwaStudio&apos;s Template Matcher v2 inside the Mac app.
           </p>
         </div>
       </div>

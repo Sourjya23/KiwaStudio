@@ -444,6 +444,7 @@ export const StudioSmartToolsPanel: React.FC<{
   const [polishSilences, setPolishSilences] = useState(true);
   const [polishZooms, setPolishZooms] = useState(true);
   const [polishBleep, setPolishBleep] = useState(true);
+  const [showMoreTools, setShowMoreTools] = useState(false);
   const [selectedSfx, setSelectedSfx] = useState<SfxPresetId>('vine-boom');
   const [sfxAtSec, setSfxAtSec] = useState<number>(2.0);
   const [loopBoostDiag, setLoopBoostDiag] = useState<{
@@ -456,12 +457,12 @@ export const StudioSmartToolsPanel: React.FC<{
   } | null>(null);
 
   const SFX_PRESETS: Array<{ id: SfxPresetId; label: string }> = [
-    { id: 'vine-boom', label: 'Vine Boom' },
+    { id: 'vine-boom', label: 'Boom Sound' },
     { id: 'whoosh', label: 'Fast Whoosh' },
     { id: 'pop-ding', label: 'Pop Ding' },
     { id: 'record-scratch', label: 'Record Scratch' },
-    { id: 'glitch-blip', label: 'Glitch Blip' },
-    { id: 'riser-hit', label: 'Tension Riser' },
+    { id: 'glitch-blip', label: 'Glitch Sound' },
+    { id: 'riser-hit', label: 'Dramatic Build' },
   ];
 
   const handleAuditionSfx = () => {
@@ -530,8 +531,8 @@ export const StudioSmartToolsPanel: React.FC<{
           } as Partial<ClipRecord>);
           onNotify(
             json.summary?.length
-              ? `Auto-Polish Complete: ${json.summary.join(' · ')}`
-              : 'Auto-Polish Complete (-14 LUFS loudness normalized)!'
+              ? `Done: ${json.summary.join(' · ')}`
+              : 'Your video is now smooth and clear!'
           );
           return;
         }
@@ -999,89 +1000,86 @@ export const StudioSmartToolsPanel: React.FC<{
   };
 
   return (
-    <div className="border-t-2 border-[var(--ink)] pt-3 mt-3 space-y-3">
-      <span className="block font-mono-tabular text-[10.5px] font-extrabold uppercase text-[var(--muted)]">
-        Quick Fixes
-      </span>
-
-      {/* Phase 3: 1-Click Auto-Polish + Reaction SFX Dropper */}
-      <div className="border-2 border-[var(--ink)] bg-[var(--paper)] p-2.5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            disabled={busyTask === 'auto_polish'}
-            onClick={handleAutoPolish}
-            className="kiwa-btn kiwa-btn-yellow flex-1 py-1.5 text-[11px] font-black"
-          >
-            <Wand2 className="w-3.5 h-3.5" />
-            <span>
-              {busyTask === 'auto_polish'
-                ? 'Polishing MP4…'
-                : clip.autoPolishApplied
-                  ? '⚡ Re-Run Auto-Polish (-14 LUFS)'
-                  : '⚡ 1-Click Auto-Polish (-14 LUFS)'}
-            </span>
-          </button>
-          <InfoTip
-            title="Auto-Polish"
-            whatItDoes="Trims boring pauses, adds slight camera zooms on beats, bleeps swear words, and makes voice loud & clear for phone speakers."
-            useCase="One click before exporting so your clip feels fast and crisp."
-            align="right"
-          />
+    <div className="space-y-4">
+      {/* 1. Make Video Smooth & Clear */}
+      <div className="rounded-xl border border-[var(--line-mid)] bg-[var(--paper)] p-3.5 space-y-3">
+        <div className="space-y-0.5">
+          <h3 className="text-[14px] font-bold text-[var(--ink)]">1. Make Video Smooth &amp; Clear</h3>
+          <p className="text-[12px] text-[var(--muted)]">
+            Cuts long quiet gaps, adds gentle zooms, and balances volume automatically.
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-bold">
-          <label className="inline-flex items-center gap-1 cursor-pointer">
+        <button
+          type="button"
+          disabled={busyTask === 'auto_polish'}
+          onClick={handleAutoPolish}
+          className="kiwa-btn kiwa-btn-yellow w-full py-2.5 text-[13px] font-extrabold"
+        >
+          <Wand2 className="w-4 h-4" />
+          <span>
+            {busyTask === 'auto_polish'
+              ? 'Fixing your video…'
+              : clip.autoPolishApplied
+                ? 'Run Smooth & Clear Again'
+                : 'Make Smooth & Clear'}
+          </span>
+        </button>
+
+        <div className="flex flex-wrap items-center gap-3 text-[12px] font-medium text-[var(--ink-2)]">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input
               type="checkbox"
               checked={polishSilences}
               onChange={(e) => setPolishSilences(e.target.checked)}
-              className="accent-[#0f0f14]"
+              className="accent-[#ff4f18]"
             />
-            <span>Tighten Silences</span>
+            <span>Skip long pauses</span>
           </label>
-          <label className="inline-flex items-center gap-1 cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input
               type="checkbox"
               checked={polishZooms}
               onChange={(e) => setPolishZooms(e.target.checked)}
-              className="accent-[#0f0f14]"
+              className="accent-[#ff4f18]"
             />
-            <span>Beat Zooms</span>
+            <span>Gentle zooms</span>
           </label>
-          <label className="inline-flex items-center gap-1 cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input
               type="checkbox"
               checked={polishBleep}
               onChange={(e) => setPolishBleep(e.target.checked)}
-              className="accent-[#0f0f14]"
+              className="accent-[#ff4f18]"
             />
-            <span>Bleep Profanity</span>
+            <span>Bleep bad words</span>
           </label>
         </div>
+      </div>
 
-        {/* Reaction SFX Drawer (Auto-Ducked Voice Mixer) */}
-        <div className="pt-2 border-t border-[var(--ink)]/20 space-y-1.5">
-          <span className="flex items-center gap-1.5 font-mono-tabular text-[10px] font-extrabold uppercase text-[var(--muted)]">
-            Reaction SFX &amp; Voice Ducking
-            <InfoTip
-              title="Reaction Sound Effects"
-              whatItDoes="Drops a fun sound effect (like Boom or Whoosh) at any timestamp and gently lowers speech underneath so nothing clashes."
-            />
-          </span>
-          <div className="flex gap-1.5">
-            <select
-              value={selectedSfx}
-              onChange={(e) => setSelectedSfx(e.target.value as SfxPresetId)}
-              aria-label="Select reaction sound effect"
-              className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-white px-2 py-1 text-[11px] font-bold"
-            >
-              {SFX_PRESETS.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+      {/* 2. Add Sound Effect */}
+      <div className="rounded-xl border border-[var(--line-mid)] bg-[var(--paper)] p-3.5 space-y-2.5">
+        <div className="space-y-0.5">
+          <h3 className="text-[14px] font-bold text-[var(--ink)]">2. Add a Fun Sound</h3>
+          <p className="text-[12px] text-[var(--muted)]">
+            Pick a sound and choose which second to play it.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedSfx}
+            onChange={(e) => setSelectedSfx(e.target.value as SfxPresetId)}
+            aria-label="Choose a sound effect"
+            className="flex-1 min-w-[140px] border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-2.5 py-1.5 text-[12px] font-semibold"
+          >
+            {SFX_PRESETS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--muted)]">
+            <span>At</span>
             <input
               type="number"
               min={0}
@@ -1089,290 +1087,256 @@ export const StudioSmartToolsPanel: React.FC<{
               step={0.5}
               value={sfxAtSec}
               onChange={(e) => setSfxAtSec(Number(e.target.value))}
-              aria-label="SFX timestamp in seconds"
-              className="w-16 border-2 border-[var(--ink)] bg-white px-1.5 py-1 text-[11px] font-mono-tabular font-bold"
-              title="Timestamp in seconds"
+              aria-label="Time in seconds"
+              className="w-16 border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-2 py-1.5 text-[12px] font-bold text-[var(--ink)]"
             />
-            <button
-              type="button"
-              onClick={handleAuditionSfx}
-              className="kiwa-btn kiwa-btn-white px-2 py-1 text-[11px] font-bold"
-              title="Preview SFX sound"
-            >
-              <Play className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              onClick={handleDropSfxMarker}
-              className="kiwa-btn kiwa-btn-green px-2 py-1 text-[11px] font-black shrink-0"
-            >
-              <Volume2 className="w-3 h-3" />
-              <span>+ Drop SFX</span>
-            </button>
-          </div>
-
-          {(clip.sfxMarkers?.length ?? 0) > 0 && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
-              {clip.sfxMarkers!.map((m) => (
-                <span
-                  key={m.id}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-white border border-[var(--ink)] text-[10px] font-mono-tabular font-bold"
-                >
-                  <span>{m.label} @ {m.atSec}s</span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveSfxMarker(m.id)}
-                    aria-label={`Remove ${m.label}`}
-                    className="text-[var(--red)] hover:font-black cursor-pointer"
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Phase 3: Loop-End Trimmer & 2-Second Hook Booster */}
-      <div className="border-2 border-[var(--ink)] bg-white p-2.5 space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="font-mono-tabular text-[10px] font-extrabold uppercase text-[var(--muted)] flex items-center gap-1">
-              2s Hook &amp; Loop
-              <InfoTip
-                title="2s Hook & Seamless Loop"
-                whatItDoes="Cuts dead silence at the very start & very end of your MP4 so it hits fast at second 0 and loops smoothly."
-                useCase="Boosting watch time & replay rate on Reels/Shorts."
-              />
-            </span>
-            {loopBoostDiag && (
-              <>
-                <span
-                  className={`px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold border border-[var(--ink)] ${
-                    loopBoostDiag.hook2sScore >= 75 ? 'bg-[#d3f9d8]' : 'bg-[var(--yellow)]'
-                  }`}
-                >
-                  2s Hook {loopBoostDiag.hook2sScore}/99
-                </span>
-                <span
-                  className={`px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold border border-[var(--ink)] ${
-                    loopBoostDiag.loopSeamScore >= 75 ? 'bg-[#d3f9d8]' : 'bg-[var(--paper)]'
-                  }`}
-                >
-                  Loop {loopBoostDiag.loopSeamScore}/99
-                </span>
-              </>
-            )}
-          </div>
+            <span>sec</span>
+          </label>
           <button
             type="button"
-            disabled={busyTask === 'loop_boost'}
-            onClick={handleLoopHookBoost}
-            className="kiwa-btn kiwa-btn-green px-2.5 py-1 text-[11px] font-black shrink-0"
-            title="Trim dead intro silence so speech hits fast, tighten trailing pause for smooth replay loops"
+            onClick={handleAuditionSfx}
+            className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-[12px]"
+            title="Listen to sound"
           >
-            <Repeat className="w-3 h-3" />
-            <span>{busyTask === 'loop_boost' ? 'Boosting Loop…' : 'Boost 2s Hook & Loop'}</span>
+            <Play className="w-3.5 h-3.5" />
+            <span>Hear</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDropSfxMarker}
+            className="kiwa-btn kiwa-btn-green px-3 py-1.5 text-[12px] font-bold"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>Add Sound</span>
           </button>
         </div>
-        {loopBoostDiag && (loopBoostDiag.issues.length > 0 || loopBoostDiag.boostTips.length > 0) && (
-          <p className="text-[11px] text-[var(--ink-soft)] leading-snug">
-            {loopBoostDiag.issues[0]
-              ? `${loopBoostDiag.issues[0]} — ${loopBoostDiag.boostTips[0] || 'Click Boost to tighten.'}`
-              : loopBoostDiag.boostTips[0]}
-          </p>
+
+        {(clip.sfxMarkers?.length ?? 0) > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {clip.sfxMarkers!.map((m) => (
+              <span
+                key={m.id}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--line-mid)] text-[11px] font-semibold"
+              >
+                <span>{m.label} at {m.atSec}s</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveSfxMarker(m.id)}
+                  aria-label={`Remove ${m.label}`}
+                  className="text-[var(--red)] font-bold cursor-pointer"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
         )}
       </div>
 
-      {/* Hook Title Banner + Auto-Drafted Hook Pills */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono-tabular text-[10px] font-extrabold uppercase text-[var(--muted)] flex items-center gap-1.5">
-            Hook Card (First 3s)
-            <InfoTip
-              title="3-Second Hook Card"
-              whatItDoes="Stamps a bold yellow headline box near the top of your video for the first 3 seconds (placed safely away from faces)."
-              useCase="Grabbing attention right as someone scrolls onto your clip."
-            />
-          </span>
+      {/* 3. Catchy Start & Opening Title */}
+      <div className="rounded-xl border border-[var(--line-mid)] bg-[var(--paper)] p-3.5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[14px] font-bold text-[var(--ink)]">3. Catchy Opening Title</h3>
+            <p className="text-[12px] text-[var(--muted)]">
+              Show big text for the first 3 seconds so viewers stop scrolling.
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => void fetchHookDrafts(true)}
             disabled={isDraftingHooks}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono-tabular font-bold border border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--yellow)] cursor-pointer"
+            className="kiwa-btn kiwa-btn-white px-2.5 py-1 text-[11.5px]"
           >
-            <RefreshCw className={`w-2.5 h-2.5 ${isDraftingHooks ? 'animate-spin' : ''}`} />
-            <span>{isDraftingHooks ? 'Drafting…' : 'Auto-Draft 3 Hooks'}</span>
+            <RefreshCw className={`w-3 h-3 ${isDraftingHooks ? 'animate-spin' : ''}`} />
+            <span>{isDraftingHooks ? 'Thinking…' : 'New Ideas'}</span>
           </button>
         </div>
+
         {hookDrafts.length > 0 && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {hookDrafts.map((d) => (
               <button
                 key={d.id}
                 type="button"
                 onClick={() => stampHookCardText(d.text)}
-                title={`Apply & stamp "${d.text}"`}
-                className={`px-2 py-0.5 text-[10px] font-bold border border-[var(--ink)] transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
                   hookCardText.trim().toUpperCase() === d.text
-                    ? 'bg-[var(--yellow)] text-[var(--ink)]'
-                    : 'bg-white text-[var(--ink)] hover:bg-[var(--paper)]'
+                    ? 'bg-[#ff4f18] border-[#ff4f18] text-white'
+                    : 'bg-[var(--surface)] border-[var(--line-mid)] text-[var(--ink)] hover:border-[#ff4f18]'
                 }`}
               >
-                <span className="font-mono-tabular uppercase opacity-70 mr-1">{d.badge}:</span>
-                <span>{d.text}</span>
+                {d.text}
               </button>
             ))}
           </div>
         )}
-        <div className="flex gap-1.5">
+
+        <div className="flex gap-2">
           <input
             type="text"
             value={hookCardText}
             onChange={(e) => setHookCardText(e.target.value)}
-            placeholder="Hook title for first 3 seconds…"
-            className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-xs font-bold"
+            placeholder="Type big opening title…"
+            className="flex-1 min-w-0 border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-3 py-1.5 text-[12.5px] font-semibold"
           />
           <button
             type="button"
             onClick={handleStampHookCard}
-            className="kiwa-btn kiwa-btn-yellow px-2.5 py-1 text-[11px] font-extrabold shrink-0"
+            className="kiwa-btn kiwa-btn-yellow px-3.5 py-1.5 text-[12px] font-bold shrink-0"
           >
-            <TypeIcon className="w-3 h-3" />
-            <span>Hook Card</span>
+            <TypeIcon className="w-3.5 h-3.5" />
+            <span>Put on Video</span>
           </button>
         </div>
       </div>
 
-      {/* Word-by-Word Audio Sync Alignment */}
-      <div className="flex gap-1.5">
-        <input
-          type="text"
-          value={syncScriptText}
-          onChange={(e) => setSyncScriptText(e.target.value)}
-          placeholder="Optional: paste spoken line or click Sync Voice…"
-          className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-[11px] font-semibold"
-        />
-        <button
-          type="button"
-          disabled={busyTask === 'sync_text'}
-          onClick={handleSyncTextToVoice}
-          className="kiwa-btn kiwa-btn-green px-2.5 py-1 text-[11px] font-extrabold shrink-0"
-          title="Align word timings directly onto real audio speech bursts in the clip"
-        >
-          <Sparkles className="w-3 h-3" />
-          <span>{busyTask === 'sync_text' ? 'Syncing…' : 'Sync Text'}</span>
-        </button>
-      </div>
+      {/* 4. Quick Cleanups + Smooth Start & End */}
+      <div className="rounded-xl border border-[var(--line-mid)] bg-[var(--paper)] p-3.5 space-y-3">
+        <div className="space-y-0.5">
+          <h3 className="text-[14px] font-bold text-[var(--ink)]">4. Quick Cleanups</h3>
+          <p className="text-[12px] text-[var(--muted)]">
+            Clean up pauses, bad words, or add a friendly ending.
+          </p>
+        </div>
 
-      {/* Bleep + Cut Fillers + Outro + Delete Phrase */}
-      <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          disabled={busyTask === 'censor'}
-          onClick={handleCensorProfanity}
-          className="kiwa-btn kiwa-btn-white px-2.5 py-1.5 text-[11px] font-bold"
-          title="Mask swear words in subtitles and bleep audio cleanly"
-        >
-          <VolumeX className="w-3 h-3" />
-          <span>{busyTask === 'censor' ? 'Bleeping…' : 'Bleep Profanity'}</span>
-        </button>
-
-        <button
-          type="button"
-          disabled={busyTask === 'fillers'}
-          onClick={handleRemoveFillers}
-          className="kiwa-btn kiwa-btn-white px-2.5 py-1.5 text-[11px] font-bold"
-          title="Automatically cut 'um', 'uh', and filler pauses from speech & captions"
-        >
-          <Scissors className="w-3 h-3" />
-          <span>{busyTask === 'fillers' ? 'Cleaning…' : 'Cut Fillers (Um/Uh)'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={handleAttachOutroCard}
-          className="kiwa-btn kiwa-btn-white px-2.5 py-1.5 text-[11px] font-bold"
-          title="Attach a clean 2.4-second 'FOLLOW FOR MORE CLIPS' Outro Card at the ending"
-        >
-          <Sparkles className="w-3 h-3" />
-          <span>+ Outro Card</span>
-        </button>
-
-        <InfoTip
-          title="Quick Text & Cleanups"
-          whatItDoes="Bleep hides bad words in audio & text; Cut Fillers strips 'um/uh'; + Outro adds a 'Follow For More' ending card."
-        />
-
-        <div className="flex flex-1 min-w-[160px] gap-1">
-          <input
-            type="text"
-            value={deletePhrase}
-            onChange={(e) => setDeletePhrase(e.target.value)}
-            placeholder="Cut spoken phrase…"
-            className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-[11px] font-semibold"
-          />
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            disabled={busyTask === 'delete_phrase' || !deletePhrase.trim()}
-            onClick={handleDeletePhrase}
-            className="kiwa-btn kiwa-btn-white px-2 py-1 text-[11px] font-bold"
-            title="Remove matching spoken sentence cleanly from clip"
+            disabled={busyTask === 'loop_boost'}
+            onClick={handleLoopHookBoost}
+            className="kiwa-btn kiwa-btn-green px-3 py-1.5 text-[12px] font-bold"
+            title="Trim quiet space at the start and end so the clip starts right away"
           >
-            <Scissors className="w-3 h-3" />
+            <Repeat className="w-3.5 h-3.5" />
+            <span>{busyTask === 'loop_boost' ? 'Trimming…' : 'Trim Quiet Start & End'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={busyTask === 'censor'}
+            onClick={handleCensorProfanity}
+            className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-[12px]"
+          >
+            <VolumeX className="w-3.5 h-3.5" />
+            <span>{busyTask === 'censor' ? 'Bleeping…' : 'Bleep Bad Words'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={busyTask === 'fillers'}
+            onClick={handleRemoveFillers}
+            className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-[12px]"
+          >
+            <Scissors className="w-3.5 h-3.5" />
+            <span>{busyTask === 'fillers' ? 'Cleaning…' : 'Remove "Um / Uh"'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleAttachOutroCard}
+            className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-[12px]"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Add &ldquo;Follow&rdquo; Ending</span>
           </button>
         </div>
-      </div>
 
-      {/* Local Voiceover */}
-      <div className="flex gap-1.5">
-        <input
-          type="text"
-          value={voiceoverText}
-          onChange={(e) => setVoiceoverText(e.target.value)}
-          placeholder="Add opening AI voiceover line…"
-          className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-[11px] font-semibold"
-        />
-        <button
-          type="button"
-          disabled={busyTask === 'voiceover' || !voiceoverText.trim()}
-          onClick={handleAddVoiceoverRender}
-          className="kiwa-btn kiwa-btn-white px-2.5 py-1 text-[11px] font-bold shrink-0"
-        >
-          <Mic className="w-3 h-3" />
-          <span>{busyTask === 'voiceover' ? 'Adding…' : 'Voiceover'}</span>
-        </button>
-        <InfoTip
-          title="AI Voiceover"
-          whatItDoes="Speaks your typed intro line over the first seconds while lowering background audio slightly."
-          align="right"
-        />
-      </div>
+        {loopBoostDiag && loopBoostDiag.boostTips[0] && (
+          <p className="text-[11.5px] text-[var(--muted)] leading-snug">
+            Tip: {loopBoostDiag.boostTips[0].replace(/\d+ms\/?\d*ms\s*/gi, '').replace(/audio feathering/gi, 'smooth audio fade')}
+          </p>
+        )}
 
-      {/* Clone Look from Any Reference Video */}
-      <div className="flex gap-1.5 items-center">
-        <input
-          type="text"
-          value={refStyleUrl}
-          onChange={(e) => setRefStyleUrl(e.target.value)}
-          placeholder="Paste video URL to copy caption & color style…"
-          className="flex-1 min-w-0 border-2 border-[var(--ink)] bg-[var(--input)] px-2 py-1 text-[11px] font-semibold"
-        />
-        <button
-          type="button"
-          disabled={busyTask === 'copy_style' || !refStyleUrl.trim()}
-          onClick={handleCloneVideoStyle}
-          className="kiwa-btn kiwa-btn-white px-2.5 py-1 text-[11px] font-bold shrink-0"
-        >
-          <Sparkles className="w-3 h-3" />
-          <span>{busyTask === 'copy_style' ? 'Scanning…' : 'Copy Style'}</span>
-        </button>
-        <InfoTip
-          title="Copy Video Style"
-          whatItDoes="Reads any sample video link and copies its color mood and subtitle look into a reusable Brand Kit."
-          align="right"
-        />
+        <div className="pt-2 border-t border-[var(--line-soft)]">
+          <button
+            type="button"
+            onClick={() => setShowMoreTools((v) => !v)}
+            className="text-[12px] font-semibold text-[var(--muted)] hover:text-[#ff4f18] cursor-pointer"
+          >
+            {showMoreTools ? '▾ Hide Extra Tools' : '▸ More Tools (Sync Words, Cut Sentence, Voiceover, Copy Look)'}
+          </button>
+
+          {showMoreTools && (
+            <div className="mt-3 space-y-2.5">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={syncScriptText}
+                  onChange={(e) => setSyncScriptText(e.target.value)}
+                  placeholder="Line up words with voice (optional script)…"
+                  className="flex-1 min-w-0 border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-2.5 py-1.5 text-[12px]"
+                />
+                <button
+                  type="button"
+                  disabled={busyTask === 'sync_text'}
+                  onClick={handleSyncTextToVoice}
+                  className="kiwa-btn kiwa-btn-green px-3 py-1.5 text-[12px] font-bold shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{busyTask === 'sync_text' ? 'Syncing…' : 'Match Voice'}</span>
+                </button>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={deletePhrase}
+                  onChange={(e) => setDeletePhrase(e.target.value)}
+                  placeholder="Type a sentence to cut out…"
+                  className="flex-1 min-w-0 border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-2.5 py-1.5 text-[12px]"
+                />
+                <button
+                  type="button"
+                  disabled={busyTask === 'delete_phrase' || !deletePhrase.trim()}
+                  onClick={handleDeletePhrase}
+                  className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-[12px] shrink-0"
+                >
+                  <Scissors className="w-3.5 h-3.5" />
+                  <span>Cut Part</span>
+                </button>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={voiceoverText}
+                  onChange={(e) => setVoiceoverText(e.target.value)}
+                  placeholder="Type a voice intro to read out loud…"
+                  className="flex-1 min-w-0 border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-2.5 py-1.5 text-[12px]"
+                />
+                <button
+                  type="button"
+                  disabled={busyTask === 'voiceover' || !voiceoverText.trim()}
+                  onClick={handleAddVoiceoverRender}
+                  className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-[12px] shrink-0"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>{busyTask === 'voiceover' ? 'Adding…' : 'Add Voice'}</span>
+                </button>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={refStyleUrl}
+                  onChange={(e) => setRefStyleUrl(e.target.value)}
+                  placeholder="Paste video link to copy its look & colors…"
+                  className="flex-1 min-w-0 border border-[var(--line-mid)] rounded-lg bg-[var(--input)] px-2.5 py-1.5 text-[12px]"
+                />
+                <button
+                  type="button"
+                  disabled={busyTask === 'copy_style' || !refStyleUrl.trim()}
+                  onClick={handleCloneVideoStyle}
+                  className="kiwa-btn kiwa-btn-white px-3 py-1.5 text-[12px] shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{busyTask === 'copy_style' ? 'Copying…' : 'Copy Look'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1459,7 +1423,20 @@ export const SyncedClipPlayer: React.FC<{
   captions: WordCue[];
   captionStyle: CaptionStyle;
   compact?: boolean;
-}> = ({ videoUrl, captions, captionStyle, compact = false }) => {
+  autoPlay?: boolean;
+  onEnded?: () => void;
+  bgClassName?: string;
+  objectFit?: 'contain' | 'cover';
+}> = ({
+  videoUrl,
+  captions,
+  captionStyle,
+  compact = false,
+  autoPlay = true,
+  onEnded,
+  bgClassName = 'bg-black',
+  objectFit = 'contain',
+}) => {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const vidRef = useRef<HTMLVideoElement | null>(null);
   const [nowSec, setNowSec] = useState(0);
@@ -1512,14 +1489,16 @@ export const SyncedClipPlayer: React.FC<{
     : Math.max(18, Math.min(28, Math.round((captionStyle.fontSize || 24) * (wrapWidth / 860))));
 
   return (
-    <div ref={wrapRef} className="relative w-full h-full flex items-center justify-center bg-black overflow-hidden">
+    <div ref={wrapRef} className={`relative w-full h-full flex items-center justify-center ${bgClassName} overflow-hidden`}>
       <video
         ref={vidRef}
         src={videoUrl}
         controls
-        autoPlay
+        autoPlay={autoPlay}
         playsInline
-        className="w-full h-full object-contain"
+        preload="metadata"
+        onEnded={onEnded}
+        className={`w-full h-full ${objectFit === 'cover' ? 'object-cover' : 'object-contain'}`}
       />
       {activeCue && visibleWords.length > 0 && (
         <div

@@ -5,7 +5,6 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
-  Clock,
   Cpu,
   Crown,
   Film,
@@ -109,8 +108,8 @@ const VIEW_META: Record<
     icon: <Crown className="w-4 h-4 text-[#ff4f18]" />,
   },
   ops: {
-    group: 'PREVIEW',
-    title: 'R&D Lab',
+    group: 'TOOLS',
+    title: 'App Health',
     accentColor: 'text-[#a78bfa]',
     icon: <Cpu className="w-4 h-4 text-[#a78bfa]" />,
   },
@@ -327,33 +326,33 @@ export const PortalShell: React.FC<PortalShellProps> = ({
                   [
                     {
                       id: 'frame',
-                      label: '1. Frame & Trim',
+                      label: '1. Size & Trim',
                       icon: <Sliders className="w-3.5 h-3.5 shrink-0" />,
-                      what: 'Changes video shape for phone/TV, keeps faces inside frame, and cuts clip start/end.',
+                      what: 'Changes video shape for phone/TV, keeps faces inside, and trims start or end.',
                     },
                     {
                       id: 'subtitles',
-                      label: '2. Subtitles & Sync',
+                      label: '2. Words & Timing',
                       icon: <Layers className="w-3.5 h-3.5 shrink-0" />,
-                      what: 'Edits spoken English words and lines them up directly with voice sound bars.',
+                      what: 'Edit caption words and line them up cleanly with the voice.',
                     },
                     {
                       id: 'style',
-                      label: '3. Look & Style',
+                      label: '3. Colors & Look',
                       icon: <Sparkles className="w-3.5 h-3.5 shrink-0" />,
-                      what: 'Picks text fonts, highlight colors, filters, and saved channel looks.',
+                      what: 'Pick text fonts, highlight colors, filters, and saved channel looks.',
                     },
                     {
                       id: 'fixes',
-                      label: '4. Smart Fixes',
+                      label: '4. Easy Fixes',
                       icon: <Flame className="w-3.5 h-3.5 shrink-0" />,
-                      what: 'Adds top Hook Card, cuts dead silences & "um/uh", levels sound, and adds sound effects.',
+                      what: 'Make sound clear, add fun sound effects, put big text at the start, or remove "um/uh".',
                     },
                     {
                       id: 'publish',
-                      label: '5. Cover & Post',
+                      label: '5. Save & Post',
                       icon: <CalendarClock className="w-3.5 h-3.5 shrink-0" />,
-                      what: 'Makes a sharp thumbnail image and posts clip + hashtags in 1 click.',
+                      what: 'Make a poster cover and save or post your finished video.',
                     },
                   ] as const
                 ).map((sec) => {
@@ -433,35 +432,6 @@ export const PortalShell: React.FC<PortalShellProps> = ({
                 </nav>
               </section>
 
-              <section className="space-y-1.5">
-                <span className="jk-label px-2.5 block">Clip Length</span>
-                <nav
-                  className="ml-2.5 pl-2.5 border-l border-[var(--line)] flex flex-col gap-0.5"
-                  aria-label="Clip length filters"
-                >
-                  {(
-                    [
-                      { id: 'all', label: 'All Lengths' },
-                      { id: 'under30', label: 'Quick (<30s)' },
-                      { id: '30to60', label: 'Reels (30–60s)' },
-                      { id: '60to120', label: 'Long (60–120s)' },
-                    ] as const
-                  ).map((len) => {
-                    const active = (filters.durationFilter || 'all') === len.id;
-                    return (
-                      <button
-                        key={len.id}
-                        type="button"
-                        onClick={() => closeAnd(() => onChangeFilters({ durationFilter: len.id }, 'queue'))}
-                        className={`kiwa-sidebar-link !min-h-[32px] !py-1 ${active ? 'kiwa-sidebar-link-active' : ''}`}
-                      >
-                        <Clock className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#ff4f18]' : ''}`} />
-                        <span className="truncate flex-1">{len.label}</span>
-                      </button>
-                    );
-                  })}
-                </nav>
-              </section>
             </>
           )}
 
@@ -535,7 +505,7 @@ export const PortalShell: React.FC<PortalShellProps> = ({
             }`}
           >
             <Cpu className={`w-3.5 h-3.5 shrink-0 ${activeView === 'ops' ? 'text-[#ff4f18]' : ''}`} />
-            <span className="truncate flex-1">R&amp;D Lab</span>
+            <span className="truncate flex-1">App Health</span>
           </button>
 
           <button

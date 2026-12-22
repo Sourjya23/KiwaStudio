@@ -85,10 +85,26 @@ html[data-theme="light"] .lv-landing {
   text-wrap: balance;
 }
 
-.lv-card {
+.lv-card,
+.lv-morph-surface {
   background: var(--lv-card);
   border: 1px solid var(--lv-border);
-  border-radius: 20px;
+  border-radius: 22px;
+  box-shadow:
+    0 24px 56px -26px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 220ms ease, box-shadow 240ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-theme="light"] .lv-card,
+html[data-theme="light"] .lv-morph-surface {
+  box-shadow:
+    0 20px 44px -24px rgba(20, 21, 23, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.lv-morph-surface:hover {
+  border-color: var(--lv-border-hi);
 }
 
 .lv-dock {
@@ -210,5 +226,453 @@ html[data-theme="light"] .lv-grid-stage {
   .lv-progress-fill,
   .lv-typing {
     animation: none !important;
+  }
+}
+
+/* ============================================================================
+   KiwaMorphCard — Two-Face Spring Morphing Card (Site Theme Native)
+   ============================================================================ */
+.kmc-card {
+  position: relative;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+  contain: layout paint;
+  isolation: isolate;
+  background: var(--lv-card);
+  font-family: var(--lv-sans);
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  box-shadow:
+    0 28px 60px -24px rgba(0, 0, 0, 0.65),
+    0 0 0 1px var(--lv-border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: box-shadow 260ms ease;
+}
+
+html[data-theme="light"] .kmc-card {
+  box-shadow:
+    0 24px 52px -24px rgba(20, 21, 23, 0.22),
+    0 0 0 1px var(--lv-border);
+}
+
+.kmc-card[data-open="true"] {
+  box-shadow:
+    0 30px 68px -22px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 79, 24, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="light"] .kmc-card[data-open="true"] {
+  box-shadow:
+    0 28px 60px -22px rgba(20, 21, 23, 0.26),
+    0 0 0 1px rgba(255, 79, 24, 0.42);
+}
+
+.kmc-card *,
+.kmc-card *::before,
+.kmc-card *::after {
+  box-sizing: border-box;
+}
+
+.kmc-card img {
+  max-width: none;
+}
+
+.kmc-card:focus-visible {
+  box-shadow:
+    0 28px 60px -24px rgba(0, 0, 0, 0.55),
+    0 0 0 2px #ff4f18;
+}
+
+.kmc-ghost {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.kmc-ghost-a {
+  padding: 20px 22px 20px;
+  container-type: inline-size;
+}
+
+.kmc-ghost-a .kmc-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kmc-ghost-a .kmc-headtxt {
+  flex: 1;
+  min-width: 0;
+}
+
+.kmc-ghost-a .kmc-gstats {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.kmc-ghost-a .kmc-gstat {
+  padding: 0 10px 0 12px;
+}
+
+.kmc-ghost-a .kmc-gstat:first-child {
+  padding-left: 0;
+}
+
+.kmc-ghost-b {
+  padding: 7px;
+  container-type: inline-size;
+}
+
+.kmc-ghost-b .kmc-gframe {
+  flex: 1 1 auto;
+  min-height: 112px;
+}
+
+.kmc-ghost-b .kmc-body {
+  flex: none;
+  padding: 15px 12px 10px 12px;
+}
+
+.kmc-ghost-b .kmc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 14px;
+}
+
+.kmc-ghost-b .kmc-gstats {
+  display: flex;
+  gap: 16px;
+}
+
+.kmc-ghost-b .kmc-gbtn {
+  margin-left: auto;
+}
+
+.kmc-t {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.kmc-a {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  line-height: 1.3;
+  margin-top: 3px;
+}
+
+.kmc-ghost-b .kmc-a {
+  margin-top: 4px;
+}
+
+.kmc-syn {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: 12px 0 0;
+  color: var(--lv-muted);
+  font-weight: 400;
+}
+
+.kmc-gs {
+  display: inline-block;
+  vertical-align: top;
+}
+
+.kmc-sv {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.kmc-sl {
+  display: block;
+  font-size: 11px;
+  line-height: 1.3;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+.kmc-gbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.kmc-ghost-a .kmc-gbtn {
+  height: 36px;
+  padding: 0 18px;
+}
+
+.kmc-ghost-b .kmc-gbtn {
+  height: 40px;
+  padding: 0 20px;
+}
+
+.kmc-live {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.kmc-ink > span {
+  display: block;
+}
+
+.kmc-ink > .kmc-inkd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+}
+
+.kmc-inkl .kmc-t,
+.kmc-inkl .kmc-sv {
+  color: #f6f4f0;
+}
+
+.kmc-inkd .kmc-t,
+.kmc-inkd .kmc-sv {
+  color: var(--lv-fg);
+}
+
+.kmc-inkl .kmc-a {
+  color: rgba(246, 244, 240, 0.72);
+}
+
+.kmc-inkd .kmc-a {
+  color: var(--lv-muted);
+}
+
+.kmc-inkl .kmc-sl {
+  color: rgba(246, 244, 240, 0.65);
+}
+
+.kmc-inkd .kmc-sl {
+  color: var(--lv-muted);
+}
+
+.kmc-div {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.kmc-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  background: var(--lv-bg-2);
+  z-index: 0;
+}
+
+.kmc-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.kmc-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 12, 14, 0.72) 0%,
+    rgba(10, 12, 14, 0.14) 34%,
+    rgba(10, 12, 14, 0.08) 58%,
+    rgba(8, 10, 12, 0.84) 100%
+  );
+}
+
+.kmc-ctl {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kmc-arrow {
+  position: absolute;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(20, 20, 24, 0.42);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.kmc-arrow:hover {
+  background: rgba(255, 79, 24, 0.85);
+  border-color: #ff4f18;
+}
+
+.kmc-arrow svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.kmc-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+}
+
+.kmc-dot {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.kmc-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  transition: background-color 0.3s, transform 0.2s;
+}
+
+.kmc-dot[aria-current="true"]::before {
+  background: #ff4f18;
+  transform: scale(1.2);
+}
+
+.kmc-btn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  padding: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: none;
+  z-index: 3;
+}
+
+.kmc-btn > .kmc-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+
+.kmc-btn > .kmc-solid {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #ff5e2b 0%, #e64210 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(226, 64, 14, 0.4);
+}
+
+.kmc-btn > .kmc-bl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.kmc-btn > .kmc-bl-l {
+  color: #fbfaf8;
+}
+
+.kmc-btn > .kmc-bl-d {
+  color: #ffffff;
+}
+
+.kmc-btn:focus-visible,
+.kmc-arrow:focus-visible,
+.kmc-dot:focus-visible {
+  outline: 2px solid #ff4f18;
+  outline-offset: 2px;
+}
+
+.kmc-btnshadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  box-shadow: 0 10px 24px -6px rgba(255, 79, 24, 0.55);
+  z-index: 2;
+}
+
+@container (max-width: 340px) {
+  .kmc-ghost-a .kmc-gstats {
+    grid-template-columns: repeat(4, auto);
+    justify-content: space-between;
+  }
+  .kmc-ghost-a .kmc-gstat {
+    padding: 0 0 0 10px;
+  }
+}
+
+@container (max-width: 380px) {
+  .kmc-ghost-b .kmc-gbtn {
+    flex: 1 1 100%;
+    margin-left: 0;
   }
 }
