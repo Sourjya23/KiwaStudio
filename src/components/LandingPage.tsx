@@ -4,10 +4,12 @@ import {
   ArrowUp,
   Check,
   ChevronRight,
+  ExternalLink,
   Globe,
   Info,
   Menu,
   Moon,
+  Play,
   Plus,
   Sparkles,
   Sun,
@@ -289,6 +291,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
     typeof window !== 'undefined' &&
     (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
   const [currency, setCurrency] = useState<'INR' | 'USD'>('INR');
+  const [showDemoPage, setShowDemoPage] = useState<boolean>(() => {
+    return typeof window !== 'undefined' && window.location.hash === '#/demo';
+  });
   const [openFaqKey, setOpenFaqKey] = useState<string>('0-0');
   const [filmIdx, setFilmIdx] = useState(0);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -334,6 +339,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
     activeStyleFilter === 'all' ? STYLE_CARDS : STYLE_CARDS.filter((c) => c.cat === activeStyleFilter);
   const activeFilm = BRAND_FILM_SCENES[filmIdx];
 
+  useEffect(() => {
+    const onHash = () => setShowDemoPage(window.location.hash === '#/demo');
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   return (
     <div className="lv-landing">
       {/* =====================================================================
@@ -349,8 +360,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
         >
           <button
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2 text-left shrink-0"
+            onClick={() => {
+              if (showDemoPage) {
+                setShowDemoPage(false);
+                window.location.hash = '#/';
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="flex items-center gap-2 text-left shrink-0 cursor-pointer"
           >
             <img
               src="/brand-icon.png"
@@ -378,11 +395,33 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
               <a
                 key={href}
                 href={href}
+                onClick={() => {
+                  if (showDemoPage) {
+                    setShowDemoPage(false);
+                    if (window.location.hash === '#/demo') window.location.hash = '#/';
+                  }
+                }}
                 className="px-3 py-1 rounded-full text-[13px] font-medium text-[var(--lv-muted)] hover:text-[var(--lv-fg)] hover:bg-white/5 transition-colors"
               >
                 {label}
               </a>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setShowDemoPage(true);
+                window.location.hash = '#/demo';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`px-3 py-1 rounded-full text-[13px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                showDemoPage
+                  ? 'bg-[#ff4f18]/15 text-[#ff4f18]'
+                  : 'text-[var(--lv-muted)] hover:text-[var(--lv-fg)] hover:bg-white/5'
+              }`}
+            >
+              <Play className="w-3 h-3 fill-current" />
+              <span>Demo</span>
+            </button>
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -443,12 +482,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
             <a
               key={href}
               href={href}
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                setShowDemoPage(false);
+                setMobileMenuOpen(false);
+              }}
               className="block px-3 py-2 rounded-xl text-sm font-medium text-[var(--lv-fg)] hover:bg-white/5"
             >
               {label}
             </a>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              setShowDemoPage(true);
+              setMobileMenuOpen(false);
+              window.location.hash = '#/demo';
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="w-full text-left px-3 py-2 rounded-xl text-sm font-medium text-[#ff4f18] hover:bg-white/5 flex items-center gap-2 cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>Demo</span>
+          </button>
           {isLocalhost ? (
             <button
               type="button"
@@ -472,6 +527,124 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
         </div>
       )}
 
+      {showDemoPage ? (
+        <main className="pt-32 sm:pt-36 pb-20 px-4 sm:px-6 max-w-[1160px] mx-auto space-y-20">
+          {/* Demo Header */}
+          <div className="space-y-6 text-center max-w-[780px] mx-auto">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#ff4f18]/35 bg-[#ff4f18]/10 px-3.5 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-[#ff4f18]">
+              <Play className="w-3 h-3 fill-current" />
+              <span>KiwaStudio Product Demo</span>
+            </div>
+            <h1 className="lv-h1 text-[var(--lv-fg)]">
+              Watch KiwaStudio
+              <br />
+              in action.
+            </h1>
+            <p className="mx-auto max-w-[54ch] text-[15px] sm:text-[17px] font-medium leading-[1.6] text-[var(--lv-muted)]">
+              See how KiwaStudio takes a long podcast or livestream, finds high-retention viral moments, locks voice-synced captions, generates 4K Shorts covers, and publishes straight to your socials.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDemoPage(false);
+                  window.location.hash = '#/';
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="h-10 rounded-full border border-[var(--lv-border)] px-5 text-[13.5px] font-medium text-[var(--lv-fg)] hover:border-[#ff4f18] transition-colors cursor-pointer"
+              >
+                ← Back to Home
+              </button>
+              <a
+                href="https://drive.google.com/file/d/1loDvG9vl7le5wANPNFhGV-KMPiCO8cwf/view?usp=sharing"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lv-btn-primary h-10 rounded-full px-5 text-[13.5px] font-semibold inline-flex items-center gap-1.5"
+              >
+                <span>Open video in Google Drive</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+
+          {/* Embedded Google Drive Demo Video */}
+          <div className="lv-morph-surface p-2 sm:p-3">
+            <div className="relative aspect-video w-full overflow-hidden rounded-[16px] border border-[var(--lv-border)] bg-black">
+              <iframe
+                src="https://drive.google.com/file/d/1loDvG9vl7le5wANPNFhGV-KMPiCO8cwf/preview"
+                title="KiwaStudio Full Product Demo"
+                allow="autoplay; encrypted-media; fullscreen"
+                allowFullScreen
+                className="h-full w-full border-0"
+              />
+            </div>
+          </div>
+
+          {/* Styled Walkthrough Highlights */}
+          <div className="grid gap-6 md:grid-cols-3 text-left">
+            {[
+              {
+                step: '01 · Paste & Scan',
+                title: 'Full-Timeline Discovery',
+                desc: 'Drop any YouTube, Twitch, Kick, or local video. Kiwa scans the entire timeline so late-stream highlights are never missed.',
+              },
+              {
+                step: '02 · Frame & Caption',
+                title: 'Voice-Locked Subtitles & Covers',
+                desc: 'Speaker-aware reframing, animated multilingual captions, and 4K DOAC-style Shorts covers built automatically.',
+              },
+              {
+                step: '03 · Export & Post',
+                title: '1-Click Socials or NLE',
+                desc: 'Auto-post to Instagram Reels, YouTube Shorts, and TikTok — or export clean MP4, .SRT, and Premiere / DaVinci XML.',
+              },
+            ].map((item) => (
+              <div key={item.step} className="lv-morph-surface p-6 space-y-2.5">
+                <div className="text-[12px] font-semibold uppercase tracking-wider text-[#ff4f18]">
+                  {item.step}
+                </div>
+                <h2 className="text-[18px] font-semibold text-[var(--lv-fg)]">{item.title}</h2>
+                <p className="text-[14px] leading-relaxed text-[var(--lv-muted)]">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Doodles Strip before Footer */}
+          <div className="border-t border-[var(--lv-border)] pt-14 space-y-8">
+            <div className="text-center space-y-2">
+              <h2 className="lv-h2 text-[var(--lv-fg)]">Built for creators.</h2>
+              <p className="text-[14.5px] text-[var(--lv-muted)]">
+                From live stream capture to studio polish and 1-click publishing.
+              </p>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-3">
+              {[
+                {
+                  src: '/doodles/doodle-monitor.png',
+                  alt: 'Live stream monitoring doodle',
+                  label: '1. Catch every live moment',
+                },
+                {
+                  src: '/doodles/doodle-studio.png',
+                  alt: 'Clip Studio editing doodle',
+                  label: '2. Frame, trim & caption fast',
+                },
+                {
+                  src: '/doodles/doodle-publish.png',
+                  alt: 'Social publishing doodle',
+                  label: '3. Ship to every short feed',
+                },
+              ].map((d) => (
+                <div key={d.src} className="lv-morph-surface p-5 flex flex-col items-center text-center gap-3">
+                  <img src={d.src} alt={d.alt} className="h-36 w-auto object-contain" />
+                  <span className="text-[13.5px] font-medium text-[var(--lv-fg)]">{d.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </main>
+      ) : (
+      <>
       {/* =====================================================================
           2. HERO SECTION (Interactive Halftone Canvas + Cover Fan Stack)
       ===================================================================== */}
@@ -1168,6 +1341,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterDashboard }) =>
           </div>
         </div>
       </section>
+      </>
+      )}
 
       <footer ref={footerRef} className="border-t border-[var(--lv-border)] pt-14 pb-10 px-4 sm:px-6 max-w-[1240px] mx-auto space-y-10">
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-8 text-[13px]">
